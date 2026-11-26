@@ -57,6 +57,29 @@ class ObligationRecord(BaseModel):
     page_number: int = Field(ge=1)
     uncertainty: bool = True
 
+def _get_gemini_analysis_by_clause(
+    state: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """
+    Return Gemini analysis indexed by clause ID.
+
+    Only structured analysis already stored in workflow state is used.
+    """
+    analysis_by_clause = {}
+
+    for item in state.get("llm_analysis", []):
+        clause_id = item.get("clause_id")
+        analysis = item.get("analysis")
+
+        if (
+            clause_id
+            and isinstance(analysis, dict)
+            and item.get("review_required") is True
+        ):
+            analysis_by_clause[clause_id] = analysis
+
+    return analysis_by_clause
+
 def _category(heading: str, text: str) -> str:
     combined = f"{heading} {text}".lower()
     for name, words in CATEGORIES.items():
@@ -410,20 +433,22 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
 
 
 
+
 def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
     """
     Node 5: Extract explicit dates and time periods.
 
-    General deadlines, cure periods and notice periods
-    are kept separate. Missing details are never invented.
+    Combines regex signals with Gemini structured extraction.
+    Original contract text remains the source of evidence.
     """
 
     obligations = []
 
-    # General time periods.
+    gemini_by_clause = _get_gemini_analysis_by_clause(state)
+
     period_re = re.compile(
         r"\bwithin\s+("
-        r"[A-Za-z]+\s*\(\s*\d+\s*\)\s+"
+        r"[A-Za-z]+\s*\(?\s*\d+\s*\)?\s+"
         r"(?:(?:business|calendar)\s+)?days?"
         r"|\d+\s+(?:(?:business|calendar)\s+)?days?"
         r"|[A-Za-z]+\s+(?:(?:business|calendar)\s+)?days?"
@@ -431,16 +456,14 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
         re.IGNORECASE,
     )
 
-    # Explicit dates.
     date_re = re.compile(
         r"\bon\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})",
         re.IGNORECASE,
     )
 
-    # Cure periods following written notice.
     cure_re = re.compile(
         r"\bwithin\s+("
-        r"[A-Za-z]+\s*\(\s*\d+\s*\)\s+"
+        r"[A-Za-z]+\s*\(?\s*\d+\s*\)?\s+"
         r"(?:(?:business|calendar)\s+)?days?"
         r"|\d+\s+(?:(?:business|calendar)\s+)?days?"
         r"|[A-Za-z]+\s+(?:(?:business|calendar)\s+)?days?"
@@ -448,56 +471,48 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
         re.IGNORECASE,
     )
 
-    # Explicit notice periods, such as:
-    # on sixty (60) calendar days' prior written notice.
-    
-    # Explicit notice periods, such as:
-    # on sixty (60) calendar days' prior written notice.
     notice_re = re.compile(
         r"\b(?:on|upon)\s+("
-        r"[A-Za-z]+\s*\(\s*\d+\s*\)\s+"
+        r"[A-Za-z]+\s*\(?\s*\d+\s*\)?\s+"
         r"(?:(?:business|calendar)\s+)?days?"
         r"|\d+\s+(?:(?:business|calendar)\s+)?days?"
         r"|[A-Za-z]+\s+(?:(?:business|calendar)\s+)?days?"
         r")['’]?\s+(?:prior\s+)?(?:written\s+)?notice\b",
         re.IGNORECASE,
-        )
-
+    )
 
     for clause in state.get("clauses", []):
 
         clause_text = clause["text"]
+        clause_id = clause["clause_id"]
         signals = []
 
-        # Extract general periods.
+        # 1. Existing regex extraction
         for match in period_re.finditer(clause_text):
             signals.append({
                 "kind": "period",
                 "value": match.group(1).strip(),
             })
 
-        # Extract cure periods separately.
         for match in cure_re.finditer(clause_text):
             signals.append({
                 "kind": "cure_period",
                 "value": match.group(1).strip(),
             })
 
-        # Extract explicit notice periods separately.
         for match in notice_re.finditer(clause_text):
             signals.append({
                 "kind": "notice",
                 "value": match.group(1).strip(),
             })
 
-        # Extract explicit dates.
         for match in date_re.finditer(clause_text):
             signals.append({
                 "kind": "date",
                 "value": match.group(1).strip(),
             })
 
-        # Remove duplicate signals of the same kind and value.
+        # 2. Remove duplicate signals
         unique_signals = []
         seen = set()
 
@@ -508,17 +523,60 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
                 seen.add(key)
                 unique_signals.append(signal)
 
-        if not unique_signals:
+        # 3. Get Gemini analysis for this exact clause
+        gemini = gemini_by_clause.get(clause_id, {})
+
+        # 4. Keep Gemini values only when they are valid
+        def valid_text(value):
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+            return None
+
+        responsible_party = valid_text(
+            gemini.get("responsible_party")
+        )
+
+        beneficiary = valid_text(
+            gemini.get("beneficiary")
+        )
+
+        currency = valid_text(gemini.get("currency"))
+
+        triggering_event = valid_text(
+            gemini.get("triggering_event")
+        )
+
+        raw_amount = gemini.get("amount")
+
+        amount = None
+        if (
+            isinstance(raw_amount, (int, float))
+            and not isinstance(raw_amount, bool)
+            and raw_amount >= 0
+        ):
+            amount = str(raw_amount)
+
+        # 5. Determine whether this clause has useful information
+        has_gemini_data = any([
+            responsible_party,
+            beneficiary,
+            amount,
+            currency,
+            triggering_event,
+        ])
+
+        if not unique_signals and not has_gemini_data:
             continue
 
+        # 6. Create combined obligation
         obligations.append({
-            "responsible_party": None,
-            "beneficiary": None,
+            "responsible_party": responsible_party,
+            "beneficiary": beneficiary,
             "description": clause_text,
-            "amount": None,
-            "currency": None,
+            "amount": amount,
+            "currency": currency,
             "due_date": None,
-            "triggering_event": None,
+            "triggering_event": triggering_event,
             "renewal_date": None,
 
             "notice_period": "; ".join(
@@ -534,7 +592,7 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             ) or None,
 
             "extracted_signals": unique_signals,
-            "source_clause": clause["clause_id"],
+            "source_clause": clause_id,
             "page_number": clause["page_number"],
             "uncertainty": True,
         })

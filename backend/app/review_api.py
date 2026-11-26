@@ -21,7 +21,7 @@ class StartReviewRequest(BaseModel):
     matter_id: str = Field(min_length=1, max_length=100)
     contract_id: str = Field(min_length=1, max_length=100)
     contract_text: str = Field(min_length=1)
-    pages: list[dict[str, Any]] = []
+    pages: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class DecisionRequest(BaseModel):
@@ -81,19 +81,34 @@ def create_review_router(graph):
             raise HTTPException(status_code=404, detail="Review thread not found.")
 
         values = snapshot.values
+        
         return {
             "thread_id": thread_id,
             "workflow_status": values.get("workflow_status"),
             "validation_status": values.get("validation_status"),
+
+            # Human review information
             "human_decision": values.get("human_decision"),
             "reviewer_id": values.get("reviewer_id"),
             "reviewer_comments": values.get("reviewer_comments", ""),
             "review_timestamp": values.get("review_timestamp"),
+
+            # Contract analysis
             "clauses": values.get("clauses", []),
             "deviation_results": values.get("deviation_results", []),
             "obligations": values.get("obligations", []),
+
+            # Gemini AI analysis
+            "llm_analysis_status": values.get("llm_analysis_status"),
+            "llm_analysis": values.get("llm_analysis", []),
+            "llm_analysis_error_count": len(
+                values.get("llm_analysis_errors", [])
+            ),
+
+            # Workflow state
             "pending": bool(snapshot.next),
         }
+
 
     @bound_router.post("/{thread_id}/decision")
     def submit_decision(

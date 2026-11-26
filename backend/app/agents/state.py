@@ -13,6 +13,10 @@ class ContractReviewState(TypedDict, total=False):
     contract_metadata: dict[str, Any]
 
     clauses: list[dict[str, Any]]
+    llm_analysis: list[dict[str, Any]]
+    llm_analysis_status: str
+    llm_analysis_error: str
+    llm_analysis_errors: list[dict[str, Any]]
     retrieved_evidence: list[dict[str, Any]]
 
     # Evidence quality and relevance tracking

@@ -90,3 +90,127 @@ def test_clause_without_timing_creates_no_obligation():
 
     assert result["obligations"] == []
     assert result["workflow_status"] == "OBLIGATIONS_EXTRACTED"
+
+
+def test_gemini_payment_details_are_merged_into_obligation():
+    state = make_state(
+        "The customer must pay INR 50000 within 30 days "
+        "after receiving the invoice."
+    )
+
+    state["llm_analysis"] = [
+        {
+            "clause_id": "clause-1",
+            "analysis": {
+                "category": "payment",
+                "responsible_party": "Customer",
+                "beneficiary": "Supplier",
+                "amount": 50000.0,
+                "currency": "INR",
+                "period": "30 days",
+                "triggering_event": "receiving the invoice",
+                "uncertainty": True,
+            },
+            "review_required": True,
+        }
+    ]
+
+    result = obligation_extraction_node(state)
+    obligation = result["obligations"][0]
+
+    assert obligation["responsible_party"] == "Customer"
+    assert obligation["beneficiary"] == "Supplier"
+    assert obligation["amount"] == "50000.0"
+    assert obligation["currency"] == "INR"
+    assert obligation["triggering_event"] == "receiving the invoice"
+    assert obligation["uncertainty"] is True
+
+
+
+def test_gemini_data_is_matched_to_correct_clause_id():
+    state = {
+        "clauses": [
+            {
+                "clause_id": "clause-1",
+                "text": "The customer must pay within 30 days.",
+                "page_number": 1,
+            },
+            {
+                "clause_id": "clause-2",
+                "text": "The supplier must protect confidential information.",
+                "page_number": 2,
+            },
+        ],
+        "llm_analysis": [
+            {
+                "clause_id": "clause-2",
+                "analysis": {
+                    "category": "confidentiality",
+                    "responsible_party": "Supplier",
+                    "beneficiary": "Customer",
+                    "amount": None,
+                    "currency": None,
+                    "period": None,
+                    "triggering_event": None,
+                    "uncertainty": True,
+                },
+                "review_required": True,
+            }
+        ],
+    }
+
+    result = obligation_extraction_node(state)
+
+    confidentiality = [
+        item for item in result["obligations"]
+        if item["source_clause"] == "clause-2"
+    ][0]
+
+    assert confidentiality["responsible_party"] == "Supplier"
+    assert confidentiality["beneficiary"] == "Customer"
+    assert confidentiality["page_number"] == 2
+
+def test_regex_extraction_works_without_gemini_data():
+    state = make_state(
+        "The customer must pay within 45 days after receiving the invoice."
+    )
+
+    state["llm_analysis"] = []
+
+    result = obligation_extraction_node(state)
+
+    assert len(result["obligations"]) == 1
+
+    obligation = result["obligations"][0]
+
+    assert {
+        "kind": "period",
+        "value": "45 days",
+    } in obligation["extracted_signals"]
+
+
+def test_gemini_analysis_without_review_required_is_ignored():
+    state = make_state(
+        "The supplier must maintain confidentiality."
+    )
+
+    state["llm_analysis"] = [
+        {
+            "clause_id": "clause-1",
+            "analysis": {
+                "category": "confidentiality",
+                "responsible_party": "Supplier",
+                "beneficiary": "Customer",
+                "amount": None,
+                "currency": None,
+                "period": None,
+                "triggering_event": None,
+                "uncertainty": True,
+            },
+            "review_required": False,
+        }
+    ]
+
+    result = obligation_extraction_node(state)
+
+    assert result["obligations"] == []
