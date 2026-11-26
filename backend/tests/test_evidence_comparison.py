@@ -1,0 +1,119 @@
+
+import pytest
+
+from app.agents.evidence_comparison import (
+    extract_day_periods,
+    compare_payment_period,
+    compare_clause_with_rule,
+)
+
+
+
+def test_extract_numeric_day_periods():
+    result = extract_day_periods(
+        "Invoices must be paid within 30 days."
+    )
+
+    assert result == [
+        {"value": 30, "unit": "unspecified"}
+    ]
+
+
+def test_extract_written_day_periods():
+    result = extract_day_periods(
+        "Invoices are payable within thirty (30) calendar days."
+    )
+
+    assert result == [
+        {"value": 30, "unit": "calendar"}
+    ]
+
+def test_payment_period_longer():
+    result = compare_payment_period(
+        "Invoices payable within 60 days.",
+        "Invoices payable within 30 days.",
+    )
+
+    assert result["comparison_status"] == "CONTRACT_PERIOD_LONGER"
+    assert result["difference_days"] == 30
+    assert result["requires_human_review"] is True
+
+
+def test_payment_period_same():
+    result = compare_payment_period(
+        "Invoices payable within 30 days.",
+        "Invoices payable within 30 days.",
+    )
+
+    assert result["comparison_status"] == "SAME_PERIOD"
+    assert result["difference_days"] == 0
+
+
+def test_payment_period_shorter():
+    result = compare_payment_period(
+        "Invoices payable within 15 days.",
+        "Invoices payable within 30 days.",
+    )
+
+    assert result["comparison_status"] == "CONTRACT_PERIOD_SHORTER"
+    assert result["difference_days"] == -15
+
+
+def test_missing_payment_period():
+    result = compare_payment_period(
+        "Invoices must be paid promptly.",
+        "Invoices payable within 30 days.",
+    )
+
+    assert result["comparison_status"] == "NOT_EVIDENCED"
+    assert result["requires_human_review"] is True
+
+
+def test_unknown_rule_is_not_compared():
+    result = compare_clause_with_rule(
+        category="payment",
+        contract_text="Invoices payable within 60 days.",
+        rule_id="UNKNOWN-01",
+        playbook_text="Some text.",
+    )
+
+    assert result["comparison_status"] == "UNKNOWN_RULE"
+
+
+def test_category_mismatch_is_not_compared():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="Invoices payable within 60 days.",
+        rule_id="PAY-01",
+        playbook_text="Invoices payable within 30 days.",
+    )
+
+    assert result["comparison_status"] == "CATEGORY_MISMATCH"
+
+
+def test_termination_rule_requires_manual_comparison():
+    from app.agents.evidence_comparison import compare_clause_with_rule
+
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="Either party may terminate this agreement.",
+        rule_id="TERM-01",
+        playbook_text="The party must provide an opportunity to cure a material breach."
+    )
+
+    assert result["comparison_status"] == "REQUIRES_MANUAL_COMPARISON"
+    assert result["requires_human_review"] is True
+
+
+def test_renewal_rule_requires_manual_comparison():
+    from app.agents.evidence_comparison import compare_clause_with_rule
+
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text="This agreement renews automatically.",
+        rule_id="REN-01",
+        playbook_text="Automatic renewal must be reviewed."
+    )
+
+    assert result["comparison_status"] == "REQUIRES_MANUAL_COMPARISON"
+    assert result["requires_human_review"] is True

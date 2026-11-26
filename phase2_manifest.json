@@ -1,0 +1,79 @@
+{
+  "notice": "All parties, contracts, clauses, and playbook rules are fictional synthetic demonstration data. They are not legal advice and are not universal legal standards.",
+  "contracts": [
+    {
+      "id": "C-001",
+      "file": "C-001_matching_contract.pdf",
+      "scenario": "Mostly aligned with synthetic playbook",
+      "expected_focus": [
+        "payment 30 days",
+        "termination 30/60 days",
+        "renewal 60 days",
+        "confidentiality",
+        "liability"
+      ]
+    },
+    {
+      "id": "C-002",
+      "file": "C-002_payment_deviation.pdf",
+      "scenario": "Payment period deviation",
+      "expected_focus": [
+        "payment 60 days versus preferred 30 days"
+      ]
+    },
+    {
+      "id": "C-003",
+      "file": "C-003_termination_deviation.pdf",
+      "scenario": "Termination notice and cure period deviations",
+      "expected_focus": [
+        "15-day cure period",
+        "30-day convenience notice",
+        "liability cap not stated"
+      ]
+    },
+    {
+      "id": "C-004",
+      "file": "C-004_incomplete_renewal.pdf",
+      "scenario": "Incomplete renewal conditions",
+      "expected_focus": [
+        "renewal timing and term not specified",
+        "cure period unclear",
+        "notice method unclear"
+      ]
+    },
+    {
+      "id": "C-005",
+      "file": "C-005_insufficient_evidence.pdf",
+      "scenario": "Missing details and insufficient supporting evidence",
+      "expected_focus": [
+        "effective date absent",
+        "fees and due date absent",
+        "governing law absent",
+        "security playbook evidence unavailable"
+      ]
+    }
+  ],
+  "playbooks": [
+    {
+      "id": "PB-01",
+      "file": "PB-01_payment_and_invoicing.pdf",
+      "version": "1.0",
+      "status": "APPROVED",
+      "scope": "synthetic-demo"
+    },
+    {
+      "id": "PB-02",
+      "file": "PB-02_termination_and_renewal.pdf",
+      "version": "1.0",
+      "status": "APPROVED",
+      "scope": "synthetic-demo"
+    },
+    {
+      "id": "PB-03",
+      "file": "PB-03_confidentiality_liability_and_disputes.pdf",
+      "version": "1.0",
+      "status": "APPROVED",
+      "scope": "synthetic-demo"
+    }
+  ]
+}
