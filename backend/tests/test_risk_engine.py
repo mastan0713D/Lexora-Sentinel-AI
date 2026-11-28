@@ -1,0 +1,198 @@
+
+import pytest
+
+from app.agents.risk_engine import (
+    classify_risk_score,
+    assess_finding_risk,
+)
+
+
+@pytest.mark.parametrize(
+    "score, expected",
+    [
+        (0, "LOW"),
+        (24, "LOW"),
+        (25, "MEDIUM"),
+        (49, "MEDIUM"),
+        (50, "HIGH"),
+        (74, "HIGH"),
+        (75, "CRITICAL"),
+        (100, "CRITICAL"),
+    ],
+)
+def test_risk_score_classification(score, expected):
+    assert classify_risk_score(score) == expected
+
+
+@pytest.mark.parametrize("score", [-1, 101, True, 25.5])
+def test_invalid_risk_score_is_rejected(score):
+    with pytest.raises(ValueError):
+        classify_risk_score(score)
+
+
+def make_finding():
+    return {
+        "clause_id": "clause-1",
+        "category": "payment",
+        "status": "REQUIRES HUMAN REVIEW",
+        "contract_evidence": (
+            "Customer shall pay the invoice within 45 calendar days."
+        ),
+        "playbook_evidence": [
+            "Customer shall pay the invoice within 30 calendar days."
+        ],
+        "source_references": [
+            {
+                "document_id": "PB-01",
+                "document_name": "Payment Playbook",
+                "playbook_version": "1.0",
+                "page_number": 1,
+                "chunk_id": "chunk-001",
+                "rule_id": "PAY-01",
+            }
+        ],
+        "rule_comparisons": [
+            {
+                "rule_id": "PAY-01",
+                "comparison_status": "CONTRACT_PERIOD_LONGER",
+                "explanation": (
+                    "Contract period: 45 calendar days. "
+                    "Playbook period: 30 calendar days."
+                ),
+                # This untrusted value must be ignored.
+                "risk_points": 99,
+            }
+        ],
+    }
+
+
+def test_valid_finding_receives_policy_based_assessment():
+    result = assess_finding_risk(make_finding())
+
+    assert result["risk_status"] == "ASSESSED"
+    assert result["risk_score"] == 40
+    assert result["risk_level"] == "MEDIUM"
+    assert result["policy_version"] == "1.0.0"
+    assert result["evidence_backed"] is True
+    assert result["requires_human_review"] is True
+
+
+def test_untrusted_comparison_score_is_ignored():
+    finding = make_finding()
+    finding["rule_comparisons"][0]["risk_points"] = 100
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_score"] == 40
+    assert result["risk_level"] == "MEDIUM"
+
+
+def test_missing_contract_evidence_is_not_assessed():
+    finding = make_finding()
+    finding["contract_evidence"] = ""
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+    assert result["risk_score"] is None
+
+
+def test_missing_playbook_evidence_is_not_assessed():
+    finding = make_finding()
+    finding["playbook_evidence"] = []
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_missing_source_reference_is_not_assessed():
+    finding = make_finding()
+    finding["source_references"] = []
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_missing_chunk_reference_is_not_assessed():
+    finding = make_finding()
+    finding["source_references"][0].pop("chunk_id")
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_unknown_policy_rule_is_not_assessed():
+    finding = make_finding()
+    finding["rule_comparisons"][0]["rule_id"] = "UNKNOWN-01"
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_manual_comparison_is_not_assessed():
+    finding = make_finding()
+    finding["rule_comparisons"][0]["comparison_status"] = (
+        "REQUIRES_MANUAL_COMPARISON"
+    )
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+    assert result["risk_score"] is None
+
+
+def test_missing_policy_reference_is_not_assessed():
+    finding = make_finding()
+    finding["source_references"][0]["rule_id"] = "PAY-02"
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_category_mismatch_is_not_assessed():
+    finding = make_finding()
+    finding["category"] = "liability"
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+
+
+def test_multiple_eligible_comparisons_use_highest_policy_score():
+    finding = make_finding()
+
+    finding["rule_comparisons"].append({
+        "rule_id": "PAY-02",
+        "comparison_status": "SAME_PERIOD",
+        "explanation": "The periods match.",
+        "risk_points": 100,
+    })
+
+    finding["source_references"].append({
+        "document_id": "PB-01",
+        "document_name": "Payment Playbook",
+        "playbook_version": "1.0",
+        "page_number": 2,
+        "chunk_id": "chunk-002",
+        "rule_id": "PAY-02",
+    })
+
+    result = assess_finding_risk(finding)
+
+    # PAY-01 = 40, PAY-02 = 30.
+    # The highest approved policy score is 40.
+    assert result["risk_score"] == 40
+    assert result["risk_level"] == "MEDIUM"
+    assert len(result["assessed_rules"]) == 2
+
+
+def test_every_assessment_requires_human_review():
+    result = assess_finding_risk(make_finding())
+
+    assert result["requires_human_review"] is True
+    assert result["uncertainty"] is True

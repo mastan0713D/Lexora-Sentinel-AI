@@ -64,6 +64,25 @@ def test_deviation_analysis_preserves_evidence_references():
     assert comparison["rule_id"] == "PAY-01"
     assert comparison["comparison_status"] == "INCOMPARABLE_PERIOD_UNITS"
     assert comparison["requires_human_review"] is True
+        # Verify severity classification is attached to the finding.
+    assert len(finding["severity_assessments"]) == 1
+
+    severity = finding["severity_assessments"][0]
+
+    assert severity["rule_id"] == "PAY-01"
+    assert severity["comparison_status"] == "INCOMPARABLE_PERIOD_UNITS"
+    assert severity["severity_status"] == "UNCLASSIFIED"
+    assert severity["severity_level"] == "UNCLASSIFIED"
+    assert severity["requires_human_review"] is True
+    assert severity["uncertainty"] is True
+    # Verify the aggregate summary returned by the workflow.
+    summary = result["risk_summary"]
+
+    assert summary["total_findings"] == 1
+    assert summary["unassessed_findings"] == 1
+    assert summary["unclassified_severities"] == 1
+    assert summary["findings_requiring_human_review"] == 1
+    assert summary["overall_status"] == "REQUIRES_HUMAN_REVIEW"
 
 
 def test_deviation_analysis_reports_missing_evidence():
@@ -88,3 +107,11 @@ def test_deviation_analysis_reports_missing_evidence():
     assert finding["playbook_evidence"] == []
     assert finding["source_references"] == []
     assert finding["rule_comparisons"] == []
+    assert finding["severity_assessments"] == []
+    # Missing evidence must also appear in the aggregate summary.
+    summary = result["risk_summary"]
+
+    assert summary["total_findings"] == 1
+    assert summary["unassessed_findings"] == 1
+    assert summary["unclassified_severities"] == 0
+    assert summary["findings_requiring_human_review"] == 1

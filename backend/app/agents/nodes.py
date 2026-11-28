@@ -5,6 +5,8 @@ from typing import Any
 from pydantic import BaseModel, Field, ValidationError
 from app.rag.retrieval import retrieve_top_chunks
 from app.agents.evidence_comparison import compare_clause_with_rule
+from app.agents.risk_engine import assess_finding_risk
+from app.agents.severity_engine import classify_deviation_severity
 
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
@@ -304,7 +306,96 @@ def _extract_relevant_rules(
 
     return relevant_rules
 
+def build_risk_summary(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    """
+    Build an aggregate risk and severity summary.
 
+    This function summarizes existing assessments.
+    It does not calculate or modify risk scores.
+    """
+
+    risk_levels = {
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 0,
+        "CRITICAL": 0,
+    }
+
+    assessed_findings = 0
+    unassessed_findings = 0
+
+    classified_severities = 0
+    unclassified_severities = 0
+
+    findings_requiring_review = 0
+    uncertainty_detected = False
+
+    for finding in findings:
+
+        risk = finding.get("risk_assessment", {})
+
+        risk_level = risk.get("risk_level")
+
+        if risk_level in risk_levels:
+            risk_levels[risk_level] += 1
+            assessed_findings += 1
+        else:
+            unassessed_findings += 1
+
+        requires_review = (
+            risk.get("requires_human_review", True)
+        )
+
+        uncertainty_detected = (
+            uncertainty_detected
+            or risk.get("uncertainty", True)
+        )
+
+        for severity in finding.get("severity_assessments", []):
+
+            if severity.get("severity_status") == "CLASSIFIED":
+                classified_severities += 1
+            else:
+                unclassified_severities += 1
+
+            requires_review = (
+                requires_review
+                or severity.get("requires_human_review", True)
+            )
+
+            uncertainty_detected = (
+                uncertainty_detected
+                or severity.get("uncertainty", True)
+            )
+
+        if requires_review:
+            findings_requiring_review += 1
+
+    if not findings:
+        overall_status = "NO_FINDINGS"
+    elif findings_requiring_review > 0:
+        overall_status = "REQUIRES_HUMAN_REVIEW"
+    else:
+        overall_status = "REVIEW_NOT_REQUIRED"
+
+    return {
+        "total_findings": len(findings),
+
+        "risk_level_counts": risk_levels,
+
+        "assessed_findings": assessed_findings,
+        "unassessed_findings": unassessed_findings,
+
+        "classified_severities": classified_severities,
+        "unclassified_severities": unclassified_severities,
+
+        "findings_requiring_human_review": (
+            findings_requiring_review
+        ),
+
+        "overall_status": overall_status,
+        "uncertainty": uncertainty_detected,
+    }
 
 def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
     """
@@ -368,6 +459,7 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
 
                 rule_comparisons.append(comparison)
 
+        
         if relevant_evidence:
 
             status = "REQUIRES HUMAN REVIEW"
@@ -392,6 +484,7 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
                 f"{clause_id}: No category-matched approved rule was found."
             )
 
+        # Create the finding regardless of evidence availability.
         finding = {
             "clause_id": clause_id,
             "category": category,
@@ -404,7 +497,27 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
             "uncertainty": True,
         }
 
+        # Phase 8: Evidence-backed risk assessment
+        finding["risk_assessment"] = assess_finding_risk(finding)
+        finding["severity_assessments"] = [
+            {
+                "rule_id": (
+                    comparison.get("rule_id")
+                    if isinstance(comparison, dict)
+                    else None
+                ),
+                "comparison_status": (
+                    comparison.get("comparison_status")
+                    if isinstance(comparison, dict)
+                    else None
+                ),
+                **classify_deviation_severity(comparison),
+            }
+            for comparison in rule_comparisons
+        ]
+
         findings.append(finding)
+
 
         evidence_quality.append({
             "clause_id": clause_id,
@@ -424,8 +537,12 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
             ),
         })
 
+    # Phase 8.5: Aggregate risk and severity summary
+    risk_summary = build_risk_summary(findings)
+
     return {
         "deviation_results": findings,
+        "risk_summary": risk_summary,
         "evidence_quality": evidence_quality,
         "evidence_warnings": evidence_warnings,
         "workflow_status": "DEVIATIONS_PREPARED",
@@ -641,6 +758,10 @@ def reporting_node(state: dict[str, Any]) -> dict[str, Any]:
         "matter_id": state.get("matter_id"), "contract_id": state.get("contract_id"),
         "clauses": state.get("clauses", []),
         "deviations": state.get("deviation_results", []),
+
+        # Phase 8: Aggregate risk intelligence
+        "risk_summary": state.get("risk_summary", {}),
+
         "obligations": state.get("obligations", []),
         "validation_status": state.get("validation_status"),
         "human_decision": state.get("human_decision"),

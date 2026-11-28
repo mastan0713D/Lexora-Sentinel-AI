@@ -24,6 +24,10 @@ class ContractReviewState(TypedDict, total=False):
     evidence_warnings: list[str]
 
     deviation_results: list[dict[str, Any]]
+
+    # Phase 8: Risk intelligence summary
+    risk_summary: dict[str, Any]
+
     obligations: list[dict[str, Any]]
 
     validation_status: str

@@ -6,6 +6,13 @@ from langgraph.types import Command
 
 from app.agents.workflow_phase6 import build_contract_review_graph
 
+def mock_gemini_analysis(state):
+    """Simulate successful Gemini analysis without an API call."""
+    return {
+        "llm_analysis_status": "COMPLETED",
+        "llm_analysis": [],
+        "llm_analysis_errors": [],
+    }
 
 def test_interrupt_pauses_and_resume_uses_trusted_decision():
     graph = build_contract_review_graph(
@@ -41,6 +48,17 @@ def test_interrupt_pauses_and_resume_uses_trusted_decision():
 
     assert "counsel_review" in snapshot.next
     assert paused["workflow_status"] == "VALIDATION_PASSED"
+    # Phase 8: Verify risk summary survives until human review.
+    assert "risk_summary" in paused
+    assert isinstance(paused["risk_summary"], dict)
+
+    assert (
+        paused["risk_summary"]["total_findings"]
+        == len(paused["deviation_results"])
+    )
+
+    # A pending review must not generate a report.
+    assert paused.get("final_report", {}) == {}
 
     # Step 3: Resume with an authorized approval decision
     completed = graph.invoke(
@@ -61,9 +79,25 @@ def test_interrupt_pauses_and_resume_uses_trusted_decision():
         completed["final_report"]["reviewer_id"]
         == "authorized-reviewer-1"
     )
+    # Phase 8: Verify risk summary reaches the approved final report.
+    assert "risk_summary" in completed["final_report"]
+
+    assert (
+        completed["final_report"]["risk_summary"]
+        == completed["risk_summary"]
+    )
+
+    assert (
+        completed["final_report"]["risk_summary"]["total_findings"]
+        == len(completed["deviation_results"])
+    )
 
 
-def test_reject_decision_does_not_generate_report():
+def test_reject_decision_does_not_generate_report(monkeypatch):
+    monkeypatch.setattr(
+    "app.agents.workflow_phase6.llm_clause_analysis_node",
+    mock_gemini_analysis,
+    )
 
     graph = build_contract_review_graph(
         checkpointer=InMemorySaver()
@@ -109,6 +143,9 @@ def test_reject_decision_does_not_generate_report():
     assert result["workflow_status"] == "COUNSEL_REJECTED"
 
     # A rejected contract must not generate a final report
+    assert result.get("final_report", {}) == {}
+    # Risk summary may exist, but rejection must prevent reporting.
+    assert "risk_summary" in result
     assert result.get("final_report", {}) == {}
 
 
