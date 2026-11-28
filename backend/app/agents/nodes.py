@@ -8,7 +8,10 @@ from app.agents.evidence_comparison import compare_clause_with_rule
 from app.agents.risk_engine import assess_finding_risk
 from app.agents.severity_engine import classify_deviation_severity
 from app.agents.recommendation_engine import generate_risk_recommendations
-
+from app.agents.obligation_intelligence import (
+    classify_obligation,
+    classify_deadline_signals,
+)
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
     "termination": ["termination", "terminate", "breach", "cure"],
@@ -688,8 +691,16 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
         if not unique_signals and not has_gemini_data:
             continue
 
+        # Phase 9.2.1: Classify obligation using original contract text
+        classification = classify_obligation(clause_text)
+        deadline_intelligence = classify_deadline_signals(clause_text)
         # 6. Create combined obligation
         obligations.append({
+            "obligation_classification": classification["classification"],
+            "classification_reason": classification["reason"],
+            "classification_source": classification["source"],
+            "classification_uncertainty": classification["uncertainty"],
+            "deadline_intelligence": deadline_intelligence,
             "responsible_party": responsible_party,
             "beneficiary": beneficiary,
             "description": clause_text,

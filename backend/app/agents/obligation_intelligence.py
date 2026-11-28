@@ -1,0 +1,221 @@
+
+"""
+Obligation Intelligence Engine.
+
+Classifies contract obligations using original contract wording.
+
+This engine supports human review and does not make
+automatic legal conclusions.
+"""
+
+import re
+from typing import Any
+
+
+# Conditional language takes priority over mandatory language.
+CONDITIONAL_PATTERNS = [
+    r"\bif\b",
+    r"\bunless\b",
+    r"\bprovided\s+that\b",
+    r"\bsubject\s+to\b",
+    r"\bin\s+the\s+event\s+that\b",
+    r"\bon\s+condition\s+that\b",
+    r"\bwhere\b",
+]
+
+MANDATORY_PATTERNS = [
+    r"\bmust\b",
+    r"\bshall\b",
+    r"\bis\s+required\s+to\b",
+    r"\bare\s+required\s+to\b",
+    r"\bhas\s+to\b",
+    r"\bhave\s+to\b",
+    r"\bis\s+obligated\s+to\b",
+    r"\bare\s+obligated\s+to\b",
+]
+
+
+def classify_obligation(contract_text: str) -> dict[str, Any]:
+    """
+    Classify an obligation using contract text.
+
+    Returns:
+        classification:
+            MANDATORY, CONDITIONAL or UNCLASSIFIED
+
+        uncertainty:
+            Always True because human verification is required.
+
+        source:
+            CONTRACT_TEXT
+    """
+
+    if not isinstance(contract_text, str) or not contract_text.strip():
+        return {
+            "classification": "UNCLASSIFIED",
+            "uncertainty": True,
+            "source": "CONTRACT_TEXT",
+            "reason": "Contract text is missing or invalid.",
+        }
+
+    text = re.sub(r"\s+", " ", contract_text).strip().lower()
+
+    # Check conditional language first.
+    for pattern in CONDITIONAL_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return {
+                "classification": "CONDITIONAL",
+                "uncertainty": True,
+                "source": "CONTRACT_TEXT",
+                "reason": (
+                    "Conditional language was identified "
+                    "in the original contract text."
+                ),
+            }
+
+    # Check mandatory language.
+    for pattern in MANDATORY_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return {
+                "classification": "MANDATORY",
+                "uncertainty": True,
+                "source": "CONTRACT_TEXT",
+                "reason": (
+                    "Mandatory language was identified "
+                    "in the original contract text."
+                ),
+            }
+
+    return {
+        "classification": "UNCLASSIFIED",
+        "uncertainty": True,
+        "source": "CONTRACT_TEXT",
+        "reason": (
+            "No supported mandatory or conditional "
+            "language pattern was identified."
+        ),
+    }
+
+def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
+    """
+    Identify and classify deadline signals from original contract text.
+
+    Supported types:
+        PAYMENT_DEADLINE
+        CURE_PERIOD
+        NOTICE_PERIOD
+        RENEWAL_DATE
+        FIXED_DEADLINE
+        GENERAL_PERIOD
+
+    Every result is marked uncertain because human verification
+    is required.
+    """
+
+    if not isinstance(contract_text, str) or not contract_text.strip():
+        return []
+
+    text = re.sub(r"\s+", " ", contract_text).strip()
+    results: list[dict[str, Any]] = []
+
+    date_pattern = (
+        r"\d{1,2}\s+"
+        r"(?:January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+"
+        r"\d{4}"
+    )
+
+    def add_result(
+        deadline_type: str,
+        period: str | None = None,
+        date: str | None = None,
+    ) -> None:
+        record: dict[str, Any] = {
+            "deadline_type": deadline_type,
+            "source": "CONTRACT_TEXT",
+            "uncertainty": True,
+        }
+
+        if period is not None:
+            record["period"] = period
+
+        if date is not None:
+            record["date"] = date
+
+        results.append(record)
+
+    # 1. Identify notice periods.
+    notice_pattern = re.compile(
+        r"\b(?:on|upon)\s+"
+        r"(?P<period>\d+\s+(?:(?:calendar|business)\s+)?days?)"
+        r"\s*['’]?s?\s+prior\s+written\s+notice\b",
+        re.IGNORECASE,
+    )
+
+    for match in notice_pattern.finditer(text):
+        add_result(
+            "NOTICE_PERIOD",
+            period=match.group("period"),
+        )
+
+    # 2. Identify periods expressed using "within".
+    period_pattern = re.compile(
+        r"\bwithin\s+"
+        r"(?P<period>\d+\s+(?:(?:calendar|business)\s+)?days?)\b",
+        re.IGNORECASE,
+    )
+
+    for match in period_pattern.finditer(text):
+        period = match.group("period")
+
+        # Look at the text immediately following the period.
+        following_text = text[match.end():match.end() + 100]
+
+        # Cure period: within X days after written notice.
+        if re.match(
+            r"\s+after\s+(?:written\s+)?notice\b",
+            following_text,
+            re.IGNORECASE,
+        ):
+            add_result("CURE_PERIOD", period=period)
+            continue
+
+        # Payment deadline: payment, invoice, fee or amount context.
+        if re.search(
+            r"\b(pay|payment|invoice|fee|fees|amount|remit)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            add_result("PAYMENT_DEADLINE", period=period)
+        else:
+            add_result("GENERAL_PERIOD", period=period)
+
+    # 3. Identify renewal dates.
+    renewal_pattern = re.compile(
+        rf"\b(?:renew|renewal|renewed)\b"
+        rf".{{0,50}}?\bon\s+(?P<date>{date_pattern})",
+        re.IGNORECASE,
+    )
+
+    renewal_matches = list(renewal_pattern.finditer(text))
+
+    for match in renewal_matches:
+        add_result(
+            "RENEWAL_DATE",
+            date=match.group("date"),
+        )
+
+    # 4. Identify fixed deadlines.
+    fixed_pattern = re.compile(
+        rf"\b(?:by|before|no later than)\s+"
+        rf"(?P<date>{date_pattern})",
+        re.IGNORECASE,
+    )
+
+    for match in fixed_pattern.finditer(text):
+        add_result(
+            "FIXED_DEADLINE",
+            date=match.group("date"),
+        )
+
+    return results
