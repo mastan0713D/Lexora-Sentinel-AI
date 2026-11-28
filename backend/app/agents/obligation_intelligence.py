@@ -311,3 +311,169 @@ def assess_deadline_risk(
         result["status"] = "UPCOMING"
 
     return result
+
+def analyze_renewal_intelligence(
+    contract_text: str,
+    reference_date: date,
+) -> dict[str, Any]:
+    """
+    Analyze renewal and non-renewal notice information.
+
+    Calculates a notice deadline only when both an expiration
+    date and a supported notice period are identified.
+
+    This is date arithmetic, not a legal conclusion.
+    Human verification is always required.
+    """
+
+    result = {
+        "renewal_type": "UNKNOWN",
+        "renewal_period": None,
+        "expiration_date": None,
+        "notice_period_days": None,
+        "notice_deadline": None,
+        "notice_deadline_status": "NEEDS_REVIEW",
+        "source": "CONTRACT_TEXT",
+        "uncertainty": True,
+        "requires_human_review": True,
+    }
+
+    if not isinstance(contract_text, str) or not contract_text.strip():
+        return result
+
+    if not isinstance(reference_date, date) or isinstance(
+        reference_date, datetime
+    ):
+        return result
+
+    text = re.sub(r"\s+", " ", contract_text).strip()
+
+    # 1. Detect automatic or manual renewal.
+    automatic_pattern = re.compile(
+    r"\b(?:automatically\s+renews?|"
+    r"auto[\s-]?renews?|"
+    r"shall\s+renew\s+automatically)\b",
+    re.IGNORECASE,
+    )
+
+    manual_pattern = re.compile(
+        r"\b(?:may\s+be\s+renewed|renewed\s+by\s+mutual\s+"
+        r"(?:written\s+)?agreement|renewal\s+requires\s+"
+        r"(?:mutual\s+)?written\s+agreement)\b",
+        re.IGNORECASE,
+    )
+
+    if automatic_pattern.search(text):
+        result["renewal_type"] = "AUTOMATIC"
+    elif manual_pattern.search(text):
+        result["renewal_type"] = "MANUAL"
+
+    # 2. Detect renewal duration.
+    duration_pattern = re.compile(
+    r"\b(?:renew(?:s|ed|al)?|renewal\s+term)"
+    r".{0,60}?\bfor\s+"
+    r"(?P<duration>"
+    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+    r"\s+(?:years?|months?|days?))\b",
+    re.IGNORECASE,
+    )
+
+    duration_match = duration_pattern.search(text)
+
+    if duration_match:
+        duration = re.sub(
+            r"\s+",
+            " ",
+            duration_match.group("duration"),
+        ).lower()
+
+        word_numbers = {
+            "one": "1",
+            "two": "2",
+            "three": "3",
+            "four": "4",
+            "five": "5",
+            "six": "6",
+            "seven": "7",
+            "eight": "8",
+            "nine": "9",
+            "ten": "10",
+        }
+
+        parts = duration.split()
+
+        if parts[0] in word_numbers:
+            parts[0] = word_numbers[parts[0]]
+
+        result["renewal_period"] = " ".join(parts)
+
+    # 3. Detect expiration date.
+    date_pattern = (
+        r"\d{1,2}\s+"
+        r"(?:January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+"
+        r"\d{4}"
+    )
+
+    expiration_pattern = re.compile(
+        rf"\b(?:expires?|expiration|expiry)\b"
+        rf".{{0,40}}?\b(?:on|date)?\s*"
+        rf"(?P<date>{date_pattern})",
+        re.IGNORECASE,
+    )
+
+    expiration_match = expiration_pattern.search(text)
+
+    expiration_date = None
+
+    if expiration_match:
+        raw_date = expiration_match.group("date")
+
+        try:
+            expiration_date = datetime.strptime(
+                raw_date,
+                "%d %B %Y",
+            ).date()
+        except ValueError:
+            expiration_date = None
+
+    if expiration_date:
+        result["expiration_date"] = expiration_date.isoformat()
+
+    # 4. Detect a notice period in days.
+    notice_pattern = re.compile(
+        r"\b(?P<days>\d+)\s+"
+        r"(?:(?:calendar|business)\s+)?days?"
+        r"\s*['’]?s?\s+prior\s+written\s+notice\b",
+        re.IGNORECASE,
+    )
+
+    notice_match = notice_pattern.search(text)
+
+    if notice_match:
+        result["notice_period_days"] = int(
+            notice_match.group("days")
+        )
+
+    # 5. Calculate the last notice date.
+    if expiration_date and result["notice_period_days"] is not None:
+        from datetime import timedelta
+
+        notice_deadline = expiration_date - timedelta(
+            days=result["notice_period_days"]
+        )
+
+        result["notice_deadline"] = notice_deadline.isoformat()
+
+        days_remaining = (notice_deadline - reference_date).days
+
+        if days_remaining < 0:
+            result["notice_deadline_status"] = "OVERDUE"
+        elif days_remaining == 0:
+            result["notice_deadline_status"] = "DUE_TODAY"
+        elif days_remaining <= 30:
+            result["notice_deadline_status"] = "DUE_SOON"
+        else:
+            result["notice_deadline_status"] = "UPCOMING"
+
+    return result

@@ -13,6 +13,7 @@ from app.agents.obligation_intelligence import (
     classify_obligation,
     classify_deadline_signals,
     assess_deadline_risk,
+    analyze_renewal_intelligence,
 )
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
@@ -698,6 +699,11 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             continue
 
         # Phase 9.2.1: Classify obligation using original contract text
+        # Phase 9.2.4: Analyze renewal and notice-window intelligence.
+        renewal_intelligence = analyze_renewal_intelligence(
+            contract_text=clause_text,
+            reference_date=reference_date,
+        )
         classification = classify_obligation(clause_text)
         # Phase 9.2.3: Assess the urgency of every extracted deadline.
         deadline_signals = classify_deadline_signals(clause_text)
@@ -719,6 +725,7 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             "classification_source": classification["source"],
             "classification_uncertainty": classification["uncertainty"],
             "deadline_intelligence": deadline_intelligence,
+            "renewal_intelligence": renewal_intelligence,
             "responsible_party": responsible_party,
             "beneficiary": beneficiary,
             "description": clause_text,
