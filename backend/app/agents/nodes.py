@@ -7,6 +7,7 @@ from app.rag.retrieval import retrieve_top_chunks
 from app.agents.evidence_comparison import compare_clause_with_rule
 from app.agents.risk_engine import assess_finding_risk
 from app.agents.severity_engine import classify_deviation_severity
+from app.agents.recommendation_engine import generate_risk_recommendations
 
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
@@ -499,6 +500,8 @@ def deviation_analysis_node(state: dict[str, Any]) -> dict[str, Any]:
 
         # Phase 8: Evidence-backed risk assessment
         finding["risk_assessment"] = assess_finding_risk(finding)
+        # Phase 9.1: Explainable risk recommendations
+        finding["risk_recommendations"] = generate_risk_recommendations(finding)
         finding["severity_assessments"] = [
             {
                 "rule_id": (
@@ -748,19 +751,63 @@ def counsel_review_node(state: dict[str, Any]) -> dict[str, Any]:
         return {"workflow_status": "BLOCKED_VALIDATION", "human_decision": "NOT_READY"}
     return {"workflow_status": "PENDING_COUNSEL_REVIEW", "human_decision": "PENDING"}
 
+
 def reporting_node(state: dict[str, Any]) -> dict[str, Any]:
     """Node 8: generate a report only after approval, reviewer identity, and validation."""
-    if (state.get("human_decision") != "APPROVED"
-            or not state.get("reviewer_id")
-            or state.get("validation_status") != "PASSED"):
-        return {"workflow_status": "REPORT_BLOCKED", "final_report": {}}
+
+    # Existing approval safeguards — do not remove.
+    if (
+        state.get("human_decision") != "APPROVED"
+        or not state.get("reviewer_id")
+        or state.get("validation_status") != "PASSED"
+    ):
+        return {
+            "workflow_status": "REPORT_BLOCKED",
+            "final_report": {},
+        }
+
+    deviations = state.get("deviation_results", [])
+
+    # Phase 9.1: Collect explainable risk recommendations.
+    risk_recommendations = []
+
+    for finding in deviations:
+        if not isinstance(finding, dict):
+            continue
+
+        recommendation_data = finding.get(
+            "risk_recommendations", {}
+        )
+
+        if not isinstance(recommendation_data, dict):
+            continue
+
+        risk_recommendations.append({
+            "clause_id": finding.get("clause_id"),
+            "category": finding.get("category"),
+            "recommendation_status": recommendation_data.get(
+                "recommendation_status"
+            ),
+            "recommendations": recommendation_data.get(
+                "recommendations", []
+            ),
+            "reason": recommendation_data.get("reason"),
+            "requires_human_review": recommendation_data.get(
+                "requires_human_review", True
+            ),
+        })
+
     report = {
-        "matter_id": state.get("matter_id"), "contract_id": state.get("contract_id"),
+        "matter_id": state.get("matter_id"),
+        "contract_id": state.get("contract_id"),
         "clauses": state.get("clauses", []),
-        "deviations": state.get("deviation_results", []),
+        "deviations": deviations,
 
         # Phase 8: Aggregate risk intelligence
         "risk_summary": state.get("risk_summary", {}),
+
+        # Phase 9.1: Explainable risk recommendations
+        "risk_recommendations": risk_recommendations,
 
         "obligations": state.get("obligations", []),
         "validation_status": state.get("validation_status"),
@@ -770,4 +817,8 @@ def reporting_node(state: dict[str, Any]) -> dict[str, Any]:
         "review_timestamp": state.get("review_timestamp"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
-    return {"final_report": report, "workflow_status": "REPORT_GENERATED"}
+
+    return {
+        "final_report": report,
+        "workflow_status": "REPORT_GENERATED",
+    }
