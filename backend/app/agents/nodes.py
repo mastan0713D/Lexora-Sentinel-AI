@@ -3,6 +3,7 @@ import re
 from datetime import date
 from datetime import datetime, timezone
 from typing import Any
+from app.agents.obligation_summary import summarize_obligations
 from pydantic import BaseModel, Field, ValidationError
 from app.rag.retrieval import retrieve_top_chunks
 from app.agents.evidence_comparison import compare_clause_with_rule
@@ -802,8 +803,12 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             "uncertainty": True,
         })
 
+    # Phase 9.2.6: Generate aggregate obligation summary.
+    obligation_summary = summarize_obligations(obligations)
+
     return {
         "obligations": obligations,
+        "obligation_summary": obligation_summary,
         "workflow_status": "OBLIGATIONS_EXTRACTED",
     }
 

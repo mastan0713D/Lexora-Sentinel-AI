@@ -29,7 +29,7 @@ class ContractReviewState(TypedDict, total=False):
     risk_summary: dict[str, Any]
 
     obligations: list[dict[str, Any]]
-
+    obligation_summary: dict[str, Any]
     validation_status: str
     validation_errors: list[str]
 
