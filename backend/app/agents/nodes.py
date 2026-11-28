@@ -1,5 +1,6 @@
 """Eight understandable processing nodes. Phase 6 adds durable human interrupts."""
 import re
+from datetime import date
 from datetime import datetime, timezone
 from typing import Any
 from pydantic import BaseModel, Field, ValidationError
@@ -11,6 +12,7 @@ from app.agents.recommendation_engine import generate_risk_recommendations
 from app.agents.obligation_intelligence import (
     classify_obligation,
     classify_deadline_signals,
+    assess_deadline_risk,
 )
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
@@ -567,6 +569,9 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
 
     obligations = []
 
+    # Use one reference date for all obligations in this extraction run.
+    reference_date = date.today()
+
     gemini_by_clause = _get_gemini_analysis_by_clause(state)
 
     period_re = re.compile(
@@ -580,8 +585,9 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
     )
 
     date_re = re.compile(
-        r"\bon\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})",
-        re.IGNORECASE,
+    r"\b(?:on|by|before|no later than)\s+"
+    r"(\d{1,2}\s+[A-Za-z]+\s+\d{4})",
+    re.IGNORECASE,
     )
 
     cure_re = re.compile(
@@ -693,7 +699,19 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
 
         # Phase 9.2.1: Classify obligation using original contract text
         classification = classify_obligation(clause_text)
-        deadline_intelligence = classify_deadline_signals(clause_text)
+        # Phase 9.2.3: Assess the urgency of every extracted deadline.
+        deadline_signals = classify_deadline_signals(clause_text)
+
+        deadline_intelligence = [
+            {
+                **deadline,
+                **assess_deadline_risk(
+                    deadline=deadline,
+                    reference_date=reference_date,
+                ),
+            }
+            for deadline in deadline_signals
+        ]
         # 6. Create combined obligation
         obligations.append({
             "obligation_classification": classification["classification"],

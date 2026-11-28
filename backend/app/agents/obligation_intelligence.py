@@ -9,6 +9,7 @@ automatic legal conclusions.
 """
 
 import re
+from datetime import date, datetime
 from typing import Any
 
 
@@ -219,3 +220,94 @@ def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
         )
 
     return results
+
+
+def assess_deadline_risk(
+    deadline: dict[str, Any],
+    reference_date: date,
+    warning_days: int = 30,
+) -> dict[str, Any]:
+    """
+    Assess deadline timing using an explicitly supplied reference date.
+
+    This function identifies date-based urgency only.
+    It does not determine legal enforceability or automatically
+    conclude that a contractual obligation has been breached.
+    """
+
+    deadline_type = (
+        deadline.get("deadline_type", "UNKNOWN")
+        if isinstance(deadline, dict)
+        else "UNKNOWN"
+    )
+
+    result = {
+        "deadline_type": deadline_type,
+        "status": "NEEDS_REVIEW",
+        "days_remaining": None,
+        "source": "CONTRACT_TEXT",
+        "uncertainty": True,
+        "requires_human_review": True,
+    }
+
+    # Validate the input.
+    if not isinstance(deadline, dict):
+        return result
+
+    if not isinstance(reference_date, date) or isinstance(
+        reference_date, datetime
+    ):
+        return result
+
+    if (
+        not isinstance(warning_days, int)
+        or isinstance(warning_days, bool)
+        or warning_days < 0
+    ):
+        return result
+
+    raw_date = deadline.get("date")
+
+    if not isinstance(raw_date, str) or not raw_date.strip():
+        return result
+
+    # Parse supported date formats.
+    parsed_date = None
+
+    supported_formats = [
+        "%d %B %Y",
+        "%d %b %Y",
+        "%Y-%m-%d",
+    ]
+
+    for date_format in supported_formats:
+        try:
+            parsed_date = datetime.strptime(
+                raw_date.strip(),
+                date_format,
+            ).date()
+            break
+        except ValueError:
+            continue
+
+    # An unrecognized date must be reviewed.
+    if parsed_date is None:
+        return result
+
+    days_remaining = (parsed_date - reference_date).days
+
+    result["days_remaining"] = days_remaining
+
+    if days_remaining < 0:
+        result["status"] = "OVERDUE"
+
+    elif days_remaining == 0:
+        result["status"] = "DUE_TODAY"
+
+    elif days_remaining <= warning_days:
+        result["status"] = "DUE_SOON"
+
+    else:
+        result["status"] = "UPCOMING"
+
+    return result

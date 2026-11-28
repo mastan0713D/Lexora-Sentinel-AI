@@ -1,5 +1,6 @@
 ﻿import pytest
-
+from datetime import date
+import app.agents.nodes as nodes_module
 from app.agents.nodes import obligation_extraction_node
 
 
@@ -214,3 +215,107 @@ def test_gemini_analysis_without_review_required_is_ignored():
     result = obligation_extraction_node(state)
 
     assert result["obligations"] == []
+
+def test_extracted_deadline_includes_risk_assessment(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = make_state(
+        "This agreement shall renew on 15 December 2026."
+    )
+
+    result = obligation_extraction_node(state)
+    obligation = result["obligations"][0]
+
+    deadline = obligation["deadline_intelligence"][0]
+
+    assert deadline["deadline_type"] == "RENEWAL_DATE"
+    assert deadline["status"] == "DUE_SOON"
+    assert deadline["days_remaining"] == 17
+    assert deadline["requires_human_review"] is True
+
+
+def test_deadline_without_absolute_date_requires_review(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = make_state(
+        "The customer must pay invoices within 30 days."
+    )
+
+    result = obligation_extraction_node(state)
+    obligation = result["obligations"][0]
+
+    deadline = obligation["deadline_intelligence"][0]
+
+    assert deadline["deadline_type"] == "PAYMENT_DEADLINE"
+    assert deadline["status"] == "NEEDS_REVIEW"
+    assert deadline["days_remaining"] is None
+    assert deadline["requires_human_review"] is True
+
+
+def test_multiple_deadlines_use_same_reference_date(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = {
+        "clauses": [
+            {
+                "clause_id": "clause-1",
+                "text": "This agreement shall renew on 15 December 2026.",
+                "page_number": 1,
+            },
+            {
+                "clause_id": "clause-2",
+                "text": "This agreement shall renew on 20 December 2026.",
+                "page_number": 2,
+            },
+        ]
+    }
+
+    result = obligation_extraction_node(state)
+
+    first_deadline = result["obligations"][0]["deadline_intelligence"][0]
+    second_deadline = result["obligations"][1]["deadline_intelligence"][0]
+
+    assert first_deadline["days_remaining"] == 17
+    assert second_deadline["days_remaining"] == 22
+
+    assert first_deadline["status"] == "DUE_SOON"
+    assert second_deadline["status"] == "DUE_SOON"
+
+
+def test_fixed_deadline_using_by_is_not_skipped(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = make_state(
+        "The supplier must submit the report by 15 December 2026."
+    )
+
+    result = obligation_extraction_node(state)
+
+    assert len(result["obligations"]) == 1
+
+    obligation = result["obligations"][0]
+    deadline = obligation["deadline_intelligence"][0]
+
+    assert deadline["deadline_type"] == "FIXED_DEADLINE"
+    assert deadline["status"] == "DUE_SOON"
+    assert deadline["days_remaining"] == 17
