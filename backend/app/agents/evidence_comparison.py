@@ -67,12 +67,13 @@ def extract_day_periods(text: str) -> list[dict[str, Any]]:
     return periods
 
 
-def compare_payment_period(
+
+def compare_day_period(
     contract_text: str,
     playbook_text: str,
 ) -> dict[str, Any]:
     """
-    Compare payment periods without treating business days
+    Compare day periods without treating business days
     and calendar days as equivalent.
     """
 
@@ -106,8 +107,7 @@ def compare_payment_period(
         "requires_human_review": True,
     }
 
-    # Do not compare periods when their units are different
-    # or when either unit is unspecified.
+    # Do not compare different or unspecified units.
     if contract_unit != playbook_unit:
         return {
             **base_result,
@@ -139,6 +139,19 @@ def compare_payment_period(
     }
 
 
+def compare_payment_period(
+    contract_text: str,
+    playbook_text: str,
+) -> dict[str, Any]:
+    """
+    Backward-compatible payment comparison function.
+    """
+    return compare_day_period(
+        contract_text,
+        playbook_text,
+    )
+
+
 def compare_clause_with_rule(
     category: str,
     contract_text: str,
@@ -162,8 +175,28 @@ def compare_clause_with_rule(
             "requires_human_review": True,
         }
 
-    if category == "payment" and rule_id == "PAY-01":
-        comparison = compare_payment_period(
+    # Payment period and termination cure-period comparison.
+    if rule_id in {"PAY-01", "TERM-01"}:
+
+        contract_periods = extract_day_periods(contract_text)
+        playbook_periods = extract_day_periods(playbook_text)
+
+        # Neither source contains a measurable period.
+        # Keep the comparison for manual reviewer assessment.
+        if not contract_periods and not playbook_periods:
+            return {
+                "comparison_status": "REQUIRES_MANUAL_COMPARISON",
+                "rule_id": rule_id,
+                "rule_description": rule["description"],
+                "explanation": (
+                    "No measurable day period was identified in either "
+                    "the contract or approved playbook. Manual comparison "
+                    "is required."
+                ),
+                "requires_human_review": True,
+            }
+
+        comparison = compare_day_period(
             contract_text,
             playbook_text,
         )

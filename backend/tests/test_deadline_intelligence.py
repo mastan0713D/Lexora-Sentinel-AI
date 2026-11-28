@@ -70,3 +70,65 @@ def test_deadline_uncertainty_is_preserved():
 
     assert result[0]["source"] == "CONTRACT_TEXT"
     assert result[0]["uncertainty"] is True
+def test_contract_payment_deadline():
+    result = classify_deadline_signals(
+        "Customer shall pay undisputed invoices within "
+        "thirty (30) calendar days after receipt."
+    )
+
+    assert any(
+        item["deadline_type"] == "PAYMENT_DEADLINE"
+        and item["period"] == "30 calendar days"
+        for item in result
+    )
+
+
+def test_contract_cure_period():
+    result = classify_deadline_signals(
+        "A material breach must remain uncured for "
+        "fifteen (15) days after written notice."
+    )
+
+    assert any(
+        item["deadline_type"] == "CURE_PERIOD"
+        and item["period"] == "15 days"
+        for item in result
+    )
+
+
+def test_contract_termination_notice():
+    result = classify_deadline_signals(
+        "Termination for convenience requires "
+        "thirty (30) days' prior written notice."
+    )
+
+    assert any(
+        item["deadline_type"] == "NOTICE_PERIOD"
+        and item["period"] == "30 days"
+        for item in result
+    )
+
+
+def test_contract_initial_agreement_term():
+    result = classify_deadline_signals(
+        "The initial agreement period is twelve (12) months."
+    )
+
+    assert any(
+        item["deadline_type"] == "INITIAL_TERM"
+        and item["period"] == "12 months"
+        for item in result
+    )
+
+
+def test_contract_confidentiality_survival_period():
+    result = classify_deadline_signals(
+        "Confidentiality obligations survive for "
+        "three (3) years after termination."
+    )
+
+    assert any(
+        item["deadline_type"] == "SURVIVAL_PERIOD"
+        and item["period"] == "3 years"
+        for item in result
+    )

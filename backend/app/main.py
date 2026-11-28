@@ -7,7 +7,7 @@ from app.config import settings
 from app.agents.workflow_phase6 import build_contract_review_graph
 from app.review_api import create_review_router
 from app.review_checkpointer import open_checkpointer
-
+from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -40,6 +40,15 @@ app = FastAPI(
     description="Evidence-first AI contract review platform",
     version="1.0.0",
     lifespan=lifespan
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

@@ -24,7 +24,9 @@ CONDITIONAL_PATTERNS = [
     r"\bwhere\b",
 ]
 
+
 MANDATORY_PATTERNS = [
+    # Existing mandatory language
     r"\bmust\b",
     r"\bshall\b",
     r"\bis\s+required\s+to\b",
@@ -33,7 +35,26 @@ MANDATORY_PATTERNS = [
     r"\bhave\s+to\b",
     r"\bis\s+obligated\s+to\b",
     r"\bare\s+obligated\s+to\b",
+
+    # Additional contractual commitments
+    r"\bwill\s+provide\b",
+    r"\bwill\s+pay\b",
+    r"\bwill\s+deliver\b",
+    r"\bwill\s+maintain\b",
+    r"\bwill\s+perform\b",
+    r"\bwill\s+ensure\b",
+    r"\bwill\s+submit\b",
+    r"\bwill\s+protect\b",
+    r"\bwill\s+notify\b",
+    r"\bwill\s+return\b",
+    r"\bwill\s+comply\b",
+    r"\bwill\s+assign\b",
+
+    # Agreement-based commitments
+    r"\bagrees\s+to\b",
+    r"\bundertakes\s+to\b",
 ]
+
 
 
 def classify_obligation(contract_text: str) -> dict[str, Any]:
@@ -97,20 +118,25 @@ def classify_obligation(contract_text: str) -> dict[str, Any]:
         ),
     }
 
+
 def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
     """
-    Identify and classify deadline signals from original contract text.
+    Extract contractual periods and deadline signals from original text.
 
     Supported types:
         PAYMENT_DEADLINE
         CURE_PERIOD
         NOTICE_PERIOD
+        TERMINATION_NOTICE
+        INITIAL_TERM
+        RENEWAL_PERIOD
+        SURVIVAL_PERIOD
         RENEWAL_DATE
         FIXED_DEADLINE
         GENERAL_PERIOD
 
-    Every result is marked uncertain because human verification
-    is required.
+    Relative periods are not converted into calendar dates.
+    Every result requires human verification.
     """
 
     if not isinstance(contract_text, str) or not contract_text.strip():
@@ -119,6 +145,272 @@ def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
     text = re.sub(r"\s+", " ", contract_text).strip()
     results: list[dict[str, Any]] = []
 
+    number_words = {
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
+        "seven": 7,
+        "eight": 8,
+        "nine": 9,
+        "ten": 10,
+        "eleven": 11,
+        "twelve": 12,
+        "thirteen": 13,
+        "fourteen": 14,
+        "fifteen": 15,
+        "sixteen": 16,
+        "seventeen": 17,
+        "eighteen": 18,
+        "nineteen": 19,
+        "twenty": 20,
+        "thirty": 30,
+        "forty": 40,
+        "fifty": 50,
+        "sixty": 60,
+        "ninety": 90,
+    }
+
+    number_pattern = (
+        r"(?:\d+|"
+        + "|".join(number_words)
+        + r")"
+    )
+
+    duration_pattern = re.compile(
+        rf"(?P<number>{number_pattern})"
+        rf"(?:\s*\(\s*(?P<numeric>\d+)\s*\))?"
+        rf"\s+(?P<unit>calendar\s+days?|business\s+days?|"
+        rf"days?|months?|years?)",
+        re.IGNORECASE,
+    )
+
+    def normalize_duration(match: re.Match) -> dict[str, Any]:
+        number = match.group("numeric")
+
+        if number is None:
+            raw_number = match.group("number").lower()
+            number = str(number_words.get(raw_number, raw_number))
+
+        unit = re.sub(
+            r"\s+",
+            " ",
+            match.group("unit").lower(),
+        )
+
+        return {
+            "period": f"{number} {unit}",
+            "duration_value": int(number),
+            "duration_unit": unit,
+        }
+
+    def add_result(
+        deadline_type: str,
+        match: re.Match,
+        trigger: str | None = None,
+    ) -> None:
+        duration = normalize_duration(match)
+
+        record = {
+            "deadline_type": deadline_type,
+            **duration,
+            "triggering_event": trigger,
+            "source": "CONTRACT_TEXT",
+            "source_text": match.group(0),
+            "uncertainty": True,
+            "requires_human_review": True,
+            "absolute_date": None,
+        }
+
+        results.append(record)
+
+    # 1. Payment deadlines:
+    # "within thirty (30) calendar days after receipt of invoice"
+    payment_pattern = re.compile(
+        rf"\bwithin\s+{duration_pattern.pattern}"
+        rf".{{0,80}}?\b(?:after|from)\s+"
+        rf"(?:receipt|receiving)\s+"
+        rf"(?:of\s+)?(?:the\s+)?(?:invoice|invoices)\b",
+        re.IGNORECASE,
+    )
+
+    for match in payment_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            add_result(
+                "PAYMENT_DEADLINE",
+                duration_match,
+                "INVOICE_RECEIPT",
+            )
+
+    # 2. Cure periods:
+    # "within fifteen (15) days after written notice"
+    cure_pattern = re.compile(
+    r"\b(?:"
+    r"within\s+"
+    r"|remain(?:s|ed)?\s+uncured\s+for\s+"
+    r")"
+    r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten|"
+    r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|"
+    r"fifty|sixty|ninety)"
+    r"(?:\s*\(\s*(\d+)\s*\))?"
+    r"\s+(?:calendar\s+)?(?:days?|months?|years?)"
+    r"\s+after\s+(?:written\s+)?(?:notice|notification)\b",
+    re.IGNORECASE,
+    )
+
+    for match in cure_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            add_result(
+                "CURE_PERIOD",
+                duration_match,
+                "WRITTEN_NOTICE",
+            )
+
+    # 3. Prior written notice.
+    notice_pattern = re.compile(
+        rf"\b{duration_pattern.pattern}"
+        rf"\s*['’]?\s+prior\s+written\s+notice\b",
+        re.IGNORECASE,
+    )
+
+    for match in notice_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            termination_context = bool(
+                re.search(
+                    r"\b(?:terminate|termination|cancel|non[- ]renewal)\b",
+                    text[max(0, match.start() - 120):match.end() + 60],
+                    re.IGNORECASE,
+                )
+            )
+
+            add_result(
+                "NOTICE_PERIOD",
+                duration_match,
+                "PRIOR_WRITTEN_NOTICE",
+            )
+
+        # 4. Initial agreement term.
+    initial_term_pattern = re.compile(
+        r"\b(?:initial|original)\s+"
+        r"(?:(?:agreement\s+)?(?:term|period)\b.{0,40}?|)"
+        r"(?:of\s+)?"
+        r"(?:one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+        r"seventeen|eighteen|nineteen|twenty|thirty|forty|"
+        r"fifty|sixty|ninety|\d+)"
+        r"(?:\s*\(\s*\d+\s*\))?"
+        r"\s+(?:calendar\s+)?(?:days?|months?|years?)\b"
+        r"(?:\s+(?:agreement\s+)?(?:term|period)\b)?",
+        re.IGNORECASE,
+    )
+
+    for match in initial_term_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            add_result(
+                "INITIAL_TERM",
+                duration_match,
+                "AGREEMENT_COMMENCEMENT",
+            )
+
+    # 5. Renewal periods.
+    renewal_pattern = re.compile(
+        rf"\b(?:renew|renews|renewed|renewal)\b"
+        rf".{{0,70}}?{duration_pattern.pattern}",
+        re.IGNORECASE,
+    )
+
+    for match in renewal_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            add_result(
+                "RENEWAL_PERIOD",
+                duration_match,
+                "RENEWAL",
+            )
+
+    # 6. Confidentiality or other survival periods.
+    survival_pattern = re.compile(
+        rf"\b(?:survive|survives|survival|continue\s+after|"
+        rf"remain\s+in\s+effect\s+after)\b"
+        rf".{{0,80}}?{duration_pattern.pattern}"
+        rf".{{0,40}}?\bafter\s+termination\b",
+        re.IGNORECASE,
+    )
+
+    for match in survival_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if duration_match:
+            add_result(
+                "SURVIVAL_PERIOD",
+                duration_match,
+                "CONTRACT_TERMINATION",
+            )
+
+    # 7. Legacy "within X days" detection.
+    legacy_pattern = re.compile(
+        rf"\bwithin\s+{duration_pattern.pattern}",
+        re.IGNORECASE,
+    )
+
+    for match in legacy_pattern.finditer(text):
+        duration_match = duration_pattern.search(match.group(0))
+
+        if not duration_match:
+            continue
+
+        period = normalize_duration(duration_match)["period"]
+
+        # Avoid duplicate extraction.
+        if any(
+            item.get("period") == period
+            and item.get("source_text")
+            and item["source_text"].lower() in text.lower()
+            and item["deadline_type"] in {
+                "PAYMENT_DEADLINE",
+                "CURE_PERIOD",
+            }
+            for item in results
+        ):
+            continue
+
+        following_text = text[match.end():match.end() + 100]
+
+        if re.match(
+            r"\s+after\s+(?:written\s+)?notice\b",
+            following_text,
+            re.IGNORECASE,
+        ):
+            continue
+
+        if re.search(
+            r"\b(pay|payment|invoice|fee|fees|amount|remit)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            deadline_type = "PAYMENT_DEADLINE"
+        else:
+            deadline_type = "GENERAL_PERIOD"
+
+        add_result(
+            deadline_type,
+            duration_match,
+            "UNSPECIFIED",
+        )
+
+    # 8. Renewal dates.
     date_pattern = (
         r"\d{1,2}\s+"
         r"(?:January|February|March|April|May|June|July|August|"
@@ -126,87 +418,23 @@ def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
         r"\d{4}"
     )
 
-    def add_result(
-        deadline_type: str,
-        period: str | None = None,
-        date: str | None = None,
-    ) -> None:
-        record: dict[str, Any] = {
-            "deadline_type": deadline_type,
-            "source": "CONTRACT_TEXT",
-            "uncertainty": True,
-        }
-
-        if period is not None:
-            record["period"] = period
-
-        if date is not None:
-            record["date"] = date
-
-        results.append(record)
-
-    # 1. Identify notice periods.
-    notice_pattern = re.compile(
-        r"\b(?:on|upon)\s+"
-        r"(?P<period>\d+\s+(?:(?:calendar|business)\s+)?days?)"
-        r"\s*['’]?s?\s+prior\s+written\s+notice\b",
-        re.IGNORECASE,
-    )
-
-    for match in notice_pattern.finditer(text):
-        add_result(
-            "NOTICE_PERIOD",
-            period=match.group("period"),
-        )
-
-    # 2. Identify periods expressed using "within".
-    period_pattern = re.compile(
-        r"\bwithin\s+"
-        r"(?P<period>\d+\s+(?:(?:calendar|business)\s+)?days?)\b",
-        re.IGNORECASE,
-    )
-
-    for match in period_pattern.finditer(text):
-        period = match.group("period")
-
-        # Look at the text immediately following the period.
-        following_text = text[match.end():match.end() + 100]
-
-        # Cure period: within X days after written notice.
-        if re.match(
-            r"\s+after\s+(?:written\s+)?notice\b",
-            following_text,
-            re.IGNORECASE,
-        ):
-            add_result("CURE_PERIOD", period=period)
-            continue
-
-        # Payment deadline: payment, invoice, fee or amount context.
-        if re.search(
-            r"\b(pay|payment|invoice|fee|fees|amount|remit)\b",
-            text,
-            re.IGNORECASE,
-        ):
-            add_result("PAYMENT_DEADLINE", period=period)
-        else:
-            add_result("GENERAL_PERIOD", period=period)
-
-    # 3. Identify renewal dates.
-    renewal_pattern = re.compile(
+    renewal_date_pattern = re.compile(
         rf"\b(?:renew|renewal|renewed)\b"
         rf".{{0,50}}?\bon\s+(?P<date>{date_pattern})",
         re.IGNORECASE,
     )
 
-    renewal_matches = list(renewal_pattern.finditer(text))
+    for match in renewal_date_pattern.finditer(text):
+        results.append({
+            "deadline_type": "RENEWAL_DATE",
+            "date": match.group("date"),
+            "source": "CONTRACT_TEXT",
+            "source_text": match.group(0),
+            "uncertainty": True,
+            "requires_human_review": True,
+        })
 
-    for match in renewal_matches:
-        add_result(
-            "RENEWAL_DATE",
-            date=match.group("date"),
-        )
-
-    # 4. Identify fixed deadlines.
+    # 9. Fixed calendar deadlines.
     fixed_pattern = re.compile(
         rf"\b(?:by|before|no later than)\s+"
         rf"(?P<date>{date_pattern})",
@@ -214,12 +442,32 @@ def classify_deadline_signals(contract_text: str) -> list[dict[str, Any]]:
     )
 
     for match in fixed_pattern.finditer(text):
-        add_result(
-            "FIXED_DEADLINE",
-            date=match.group("date"),
+        results.append({
+            "deadline_type": "FIXED_DEADLINE",
+            "date": match.group("date"),
+            "source": "CONTRACT_TEXT",
+            "source_text": match.group(0),
+            "uncertainty": True,
+            "requires_human_review": True,
+        })
+
+    # Remove exact duplicates while preserving extraction order.
+    unique_results = []
+    seen = set()
+
+    for item in results:
+        key = (
+            item["deadline_type"],
+            item.get("period"),
+            item.get("date"),
+            item.get("triggering_event"),
         )
 
-    return results
+        if key not in seen:
+            seen.add(key)
+            unique_results.append(item)
+
+    return unique_results
 
 
 def assess_deadline_risk(
@@ -312,12 +560,13 @@ def assess_deadline_risk(
 
     return result
 
+
 def analyze_renewal_intelligence(
     contract_text: str,
     reference_date: date,
 ) -> dict[str, Any]:
     """
-    Analyze renewal and non-renewal notice information.
+    Analyze renewal, initial term, and non-renewal notice information.
 
     Calculates a notice deadline only when both an expiration
     date and a supported notice period are identified.
@@ -328,7 +577,9 @@ def analyze_renewal_intelligence(
 
     result = {
         "renewal_type": "UNKNOWN",
+        "initial_term": None,
         "renewal_period": None,
+        "renewal_condition": None,
         "expiration_date": None,
         "notice_period_days": None,
         "notice_deadline": None,
@@ -348,18 +599,76 @@ def analyze_renewal_intelligence(
 
     text = re.sub(r"\s+", " ", contract_text).strip()
 
+    number_words = {
+        "one": "1",
+        "two": "2",
+        "three": "3",
+        "four": "4",
+        "five": "5",
+        "six": "6",
+        "seven": "7",
+        "eight": "8",
+        "nine": "9",
+        "ten": "10",
+        "eleven": "11",
+        "twelve": "12",
+        "thirteen": "13",
+        "fourteen": "14",
+        "fifteen": "15",
+        "sixteen": "16",
+        "seventeen": "17",
+        "eighteen": "18",
+        "nineteen": "19",
+        "twenty": "20",
+        "thirty": "30",
+        "forty": "40",
+        "fifty": "50",
+        "sixty": "60",
+        "ninety": "90",
+    }
+
+    number_pattern = (
+        r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+        r"seventeen|eighteen|nineteen|twenty|thirty|forty|"
+        r"fifty|sixty|ninety)"
+    )
+
+    def normalize_duration(number: str, numeric: str | None, unit: str) -> str:
+        value = numeric if numeric else number_words.get(
+            number.lower(), number
+        )
+
+        unit = unit.lower().rstrip("s")
+
+        if value == "1":
+            return f"{value} {unit}"
+
+        return f"{value} {unit}s"
     # 1. Detect automatic or manual renewal.
+
     automatic_pattern = re.compile(
-    r"\b(?:automatically\s+renews?|"
-    r"auto[\s-]?renews?|"
-    r"shall\s+renew\s+automatically)\b",
-    re.IGNORECASE,
+        r"\b(?:automatically\s+renews?|"
+        r"auto[\s-]?renews?|"
+        r"shall\s+renew\s+automatically)\b",
+        re.IGNORECASE,
     )
 
     manual_pattern = re.compile(
-        r"\b(?:may\s+be\s+renewed|renewed\s+by\s+mutual\s+"
-        r"(?:written\s+)?agreement|renewal\s+requires\s+"
-        r"(?:mutual\s+)?written\s+agreement)\b",
+        r"\b(?:may\s+be\s+renewed|"
+        r"renewed\s+by\s+mutual\s+(?:written\s+)?agreement|"
+        r"renewal\s+requires\s+(?:(?:a|an)\s+)?"
+        r"(?:mutual\s+)?written\s+"
+        r"(?:agreement|amendment))\b",
+        re.IGNORECASE,
+    )
+
+    amendment_pattern = re.compile(
+        r"\brenewal\s+requires\s+(?:(?:a|an)\s+)?"
+        r"(?:mutual\s+)?written\s+amendment"
+        r".{0,100}?"
+        r"(?:signed\s+by\s+both\s+parties|"
+        r"executed\s+by\s+both\s+parties)\b",
         re.IGNORECASE,
     )
 
@@ -368,46 +677,91 @@ def analyze_renewal_intelligence(
     elif manual_pattern.search(text):
         result["renewal_type"] = "MANUAL"
 
-    # 2. Detect renewal duration.
-    duration_pattern = re.compile(
-    r"\b(?:renew(?:s|ed|al)?|renewal\s+term)"
-    r".{0,60}?\bfor\s+"
-    r"(?P<duration>"
-    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
-    r"\s+(?:years?|months?|days?))\b",
-    re.IGNORECASE,
+    if amendment_pattern.search(text):
+        result["renewal_condition"] = (
+            "WRITTEN_AMENDMENT_SIGNED_BY_BOTH_PARTIES"
+        )
+    elif re.search(
+        r"\brenewal\s+requires\s+"
+        r"(?:mutual\s+)?written\s+agreement\b",
+        text,
+        re.IGNORECASE,
+    ):
+        result["renewal_condition"] = "WRITTEN_AGREEMENT_REQUIRED"
+    elif re.search(
+        r"\bmay\s+be\s+renewed\b",
+        text,
+        re.IGNORECASE,
+    ):
+        result["renewal_condition"] = "RENEWAL_OPTION_SUBJECT_TO_AGREEMENT"
+
+    
+    # 2. Detect initial agreement term separately.
+
+    initial_term_pattern = re.compile(
+        rf"\b(?:initial|original)\s+"
+        rf"(?:agreement\s+)?(?:term|period)\b"
+        rf"\s*(?:of|is|shall\s+be)?\s*"
+        rf"(?P<number>{number_pattern})"
+        rf"(?:\s*\(\s*(?P<numeric>\d+)\s*\))?"
+        rf"\s+(?P<unit>years?|months?|days?)\b",
+        re.IGNORECASE,
     )
 
-    duration_match = duration_pattern.search(text)
+    # Also support wording such as:
+    # "runs for an initial twelve-month period"
+    # "initial twelve (12)-month period"
 
-    if duration_match:
-        duration = re.sub(
-            r"\s+",
-            " ",
-            duration_match.group("duration"),
-        ).lower()
+    initial_duration_pattern = re.compile(
+        rf"\b(?:initial|original)\s+"
+        rf"(?P<number>{number_pattern})"
+        rf"(?:\s*\(\s*(?P<numeric>\d+)\s*\))?"
+        rf"[-\s]+"
+        rf"(?P<unit>years?|months?|days?)"
+        rf"\s+period\b",
+        re.IGNORECASE,
+    )
 
-        word_numbers = {
-            "one": "1",
-            "two": "2",
-            "three": "3",
-            "four": "4",
-            "five": "5",
-            "six": "6",
-            "seven": "7",
-            "eight": "8",
-            "nine": "9",
-            "ten": "10",
-        }
+    initial_match = initial_term_pattern.search(text)
 
-        parts = duration.split()
+    if not initial_match:
+        initial_match = initial_duration_pattern.search(text)
 
-        if parts[0] in word_numbers:
-            parts[0] = word_numbers[parts[0]]
+    if initial_match:
+        result["initial_term"] = normalize_duration(
+            initial_match.group("number"),
+            initial_match.group("numeric"),
+            initial_match.group("unit"),
+        )
 
-        result["renewal_period"] = " ".join(parts)
+    # 3. Detect renewal duration.
+    # Search sentence by sentence to avoid confusing survival
+    # periods or unrelated contract durations with renewal periods.
 
-    # 3. Detect expiration date.
+    renewal_duration_pattern = re.compile(
+        rf"\b(?:renew(?:s|ed|al)?|renewal\s+term)"
+        rf".{{0,80}}?\bfor\s+"
+        rf"(?P<number>{number_pattern})"
+        rf"(?:\s*\(\s*(?P<numeric>\d+)\s*\))?"
+        rf"\s+(?P<unit>years?|months?|days?)\b",
+        re.IGNORECASE,
+    )
+
+    sentences = re.split(r"(?<=[.;])\s+", text)
+
+    for sentence in sentences:
+        duration_match = renewal_duration_pattern.search(sentence)
+
+        if duration_match:
+            result["renewal_period"] = normalize_duration(
+                duration_match.group("number"),
+                duration_match.group("numeric"),
+                duration_match.group("unit"),
+            )
+            break
+
+    # 4. Detect expiration date.
+
     date_pattern = (
         r"\d{1,2}\s+"
         r"(?:January|February|March|April|May|June|July|August|"
@@ -423,7 +777,6 @@ def analyze_renewal_intelligence(
     )
 
     expiration_match = expiration_pattern.search(text)
-
     expiration_date = None
 
     if expiration_match:
@@ -440,22 +793,28 @@ def analyze_renewal_intelligence(
     if expiration_date:
         result["expiration_date"] = expiration_date.isoformat()
 
-    # 4. Detect a notice period in days.
+    # 5. Detect notice period.
+
     notice_pattern = re.compile(
-        r"\b(?P<days>\d+)\s+"
-        r"(?:(?:calendar|business)\s+)?days?"
-        r"\s*['’]?s?\s+prior\s+written\s+notice\b",
+        rf"\b(?P<number>\d+|one|two|three|four|five|six|seven|"
+        rf"eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|"
+        rf"forty|fifty|sixty|ninety)\s+"
+        rf"(?:(?:calendar|business)\s+)?days?"
+        rf"\s*['’]?s?\s+prior\s+written\s+notice\b",
         re.IGNORECASE,
     )
 
     notice_match = notice_pattern.search(text)
 
     if notice_match:
+        notice_number = notice_match.group("number").lower()
+
         result["notice_period_days"] = int(
-            notice_match.group("days")
+            number_words.get(notice_number, notice_number)
         )
 
-    # 5. Calculate the last notice date.
+    # 6. Calculate notice deadline only when both inputs exist.
+
     if expiration_date and result["notice_period_days"] is not None:
         from datetime import timedelta
 

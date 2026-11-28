@@ -7,7 +7,19 @@ created once with a persistent SQLite checkpointer and shared by requests.
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    UploadFile,
+    File,
+    Form,
+)
+from app.rag.pdf_processor import (
+    extract_pdf_text,
+    PDFTooLargeError,
+    PDFProcessingError,
+)
 from pydantic import BaseModel, Field
 from langgraph.types import Command
 
@@ -97,6 +109,11 @@ def create_review_router(graph):
             "clauses": values.get("clauses", []),
             "deviation_results": values.get("deviation_results", []),
             "obligations": values.get("obligations", []),
+                        # Risk intelligence
+            "risk_summary": values.get("risk_summary", {}),
+
+            # Obligation intelligence
+            "obligation_summary": values.get("obligation_summary", {}),
 
             # Gemini AI analysis
             "llm_analysis_status": values.get("llm_analysis_status"),
@@ -156,6 +173,70 @@ def create_review_router(graph):
             "workflow_status": result.get("workflow_status"),
             "human_decision": result.get("human_decision"),
             "report_generated": bool(result.get("final_report")),
+        }
+
+    @bound_router.post("/upload")
+    async def upload_contract(
+        matter_id: str = Form(..., min_length=1, max_length=100),
+        contract_id: str = Form(..., min_length=1, max_length=100),
+        file: UploadFile = File(...),
+        reviewer_id: str = Depends(require_reviewer),
+    ):
+        import uuid
+
+        # Read at most 10 MB + 1 byte to enforce the upload limit.
+        pdf_bytes = await file.read(10 * 1024 * 1024 + 1)
+
+        try:
+            extracted = extract_pdf_text(pdf_bytes)
+
+        except PDFTooLargeError as exc:
+            raise HTTPException(
+                status_code=413,
+                detail=str(exc),
+            ) from exc
+
+        except PDFProcessingError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
+
+        thread_id = str(uuid.uuid4())
+        config = _thread_config(thread_id)
+
+        initial_state = {
+            "matter_id": matter_id.strip(),
+            "contract_id": contract_id.strip(),
+            "contract_text": extracted["full_text"],
+            "pages": extracted["pages"],
+        }
+
+        try:
+            result = graph.invoke(initial_state, config=config)
+
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Contract review workflow failed.",
+            ) from exc
+
+        return {
+            "thread_id": thread_id,
+            "matter_id": matter_id,
+            "contract_id": contract_id,
+            "filename": file.filename,
+            "total_pages": extracted["total_pages"],
+            "workflow_status": result.get("workflow_status"),
+            "validation_status": result.get("validation_status"),
+            "human_decision": result.get("human_decision"),
+            "llm_analysis_status": result.get("llm_analysis_status"),
+            "risk_summary": result.get("risk_summary", {}),
+            "obligation_summary": result.get("obligation_summary", {}),
+            "clauses_count": len(result.get("clauses", [])),
+            "obligations_count": len(result.get("obligations", [])),
+            "pending": bool(graph.get_state(config).next),
+            "reviewer": reviewer_id,
         }
 
     return bound_router

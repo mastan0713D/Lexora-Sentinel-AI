@@ -117,3 +117,69 @@ def test_renewal_rule_requires_manual_comparison():
 
     assert result["comparison_status"] == "REQUIRES_MANUAL_COMPARISON"
     assert result["requires_human_review"] is True
+
+def test_termination_cure_period_shorter():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text=(
+            "A material breach must be cured within "
+            "15 calendar days after written notice."
+        ),
+        rule_id="TERM-01",
+        playbook_text=(
+            "The breaching party must receive 30 calendar "
+            "days to cure a material breach."
+        ),
+    )
+
+    assert result["comparison_status"] == "CONTRACT_PERIOD_SHORTER"
+    assert result["difference_days"] == -15
+    assert result["requires_human_review"] is True
+
+
+def test_termination_cure_period_same():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="A material breach must be cured within 30 calendar days.",
+        rule_id="TERM-01",
+        playbook_text="The party receives 30 calendar days to cure a material breach.",
+    )
+
+    assert result["comparison_status"] == "SAME_PERIOD"
+    assert result["difference_days"] == 0
+
+
+def test_termination_cure_period_longer():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="A material breach must be cured within 45 calendar days.",
+        rule_id="TERM-01",
+        playbook_text="The party receives 30 calendar days to cure a material breach.",
+    )
+
+    assert result["comparison_status"] == "CONTRACT_PERIOD_LONGER"
+    assert result["difference_days"] == 15
+
+
+def test_termination_missing_cure_period():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="Either party may terminate for material breach.",
+        rule_id="TERM-01",
+        playbook_text="The party receives 30 calendar days to cure a material breach.",
+    )
+
+    assert result["comparison_status"] == "NOT_EVIDENCED"
+    assert result["requires_human_review"] is True
+
+
+def test_termination_different_period_units():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text="A material breach must be cured within 15 business days.",
+        rule_id="TERM-01",
+        playbook_text="The party receives 30 calendar days to cure a material breach.",
+    )
+
+    assert result["comparison_status"] == "INCOMPARABLE_PERIOD_UNITS"
+    assert result["requires_human_review"] is True
