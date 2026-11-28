@@ -15,6 +15,9 @@ from app.agents.obligation_intelligence import (
     assess_deadline_risk,
     analyze_renewal_intelligence,
 )
+from app.agents.obligation_lifecycle import (
+    assess_obligation_lifecycle,
+)
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
     "termination": ["termination", "terminate", "breach", "cure"],
@@ -704,6 +707,51 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             contract_text=clause_text,
             reference_date=reference_date,
         )
+        # Phase 9.2.5: Assess the lifecycle of this obligation.
+        # Extract deadline signals before mapping lifecycle due dates.
+        deadline_signals = classify_deadline_signals(clause_text)
+        # Phase 9.2.5: Map an unambiguous fixed deadline to the obligation.
+        due_date = None
+
+        fixed_deadlines = [
+            deadline
+            for deadline in deadline_signals
+            if deadline.get("deadline_type") == "FIXED_DEADLINE"
+            and isinstance(deadline.get("date"), str)
+        ]
+
+        # Only map a date when exactly one fixed deadline exists.
+        # Multiple dates require human interpretation.
+        if len(fixed_deadlines) == 1:
+            raw_due_date = fixed_deadlines[0]["date"]
+
+            supported_formats = [
+                "%d %B %Y",
+                "%d %b %Y",
+                "%Y-%m-%d",
+            ]
+
+            for date_format in supported_formats:
+                try:
+                    parsed_due_date = datetime.strptime(
+                        raw_due_date.strip(),
+                        date_format,
+                    ).date()
+
+                    due_date = parsed_due_date.isoformat()
+                    break
+
+                except ValueError:
+                    continue
+
+        # Assess the lifecycle using the mapped due date.
+        lifecycle_intelligence = assess_obligation_lifecycle(
+            obligation={
+                "due_date": due_date,
+            },
+            reference_date=reference_date,
+        )
+
         classification = classify_obligation(clause_text)
         # Phase 9.2.3: Assess the urgency of every extracted deadline.
         deadline_signals = classify_deadline_signals(clause_text)
@@ -726,12 +774,13 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             "classification_uncertainty": classification["uncertainty"],
             "deadline_intelligence": deadline_intelligence,
             "renewal_intelligence": renewal_intelligence,
+            "lifecycle_intelligence": lifecycle_intelligence,
             "responsible_party": responsible_party,
             "beneficiary": beneficiary,
             "description": clause_text,
             "amount": amount,
             "currency": currency,
-            "due_date": None,
+            "due_date": due_date,
             "triggering_event": triggering_event,
             "renewal_date": None,
 

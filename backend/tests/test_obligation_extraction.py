@@ -319,3 +319,40 @@ def test_fixed_deadline_using_by_is_not_skipped(monkeypatch):
     assert deadline["deadline_type"] == "FIXED_DEADLINE"
     assert deadline["status"] == "DUE_SOON"
     assert deadline["days_remaining"] == 17
+
+def test_fixed_deadline_is_mapped_to_lifecycle(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = make_state(
+        "The supplier must submit the report by 15 December 2026."
+    )
+
+    result = obligation_extraction_node(state)
+    obligation = result["obligations"][0]
+
+    assert obligation["due_date"] == "2026-12-15"
+    assert obligation["lifecycle_intelligence"]["status"] == "PENDING"
+
+
+def test_renewal_date_is_not_mapped_as_obligation_due_date(monkeypatch):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 28)
+
+    monkeypatch.setattr(nodes_module, "date", FixedDate)
+
+    state = make_state(
+        "This agreement shall renew on 15 December 2026."
+    )
+
+    result = obligation_extraction_node(state)
+    obligation = result["obligations"][0]
+
+    assert obligation["due_date"] is None
+    assert obligation["lifecycle_intelligence"]["status"] == "PENDING"
