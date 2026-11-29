@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 # Load environment variables from backend/.env
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
-load_dotenv(ENV_FILE, override=True)
+load_dotenv(ENV_FILE, override=False)
 
 
 # Application configuration

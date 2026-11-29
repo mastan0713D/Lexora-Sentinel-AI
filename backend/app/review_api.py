@@ -98,6 +98,8 @@ def create_review_router(graph):
             "thread_id": thread_id,
             "workflow_status": values.get("workflow_status"),
             "validation_status": values.get("validation_status"),
+            "matter_id": values.get("matter_id"),
+            "contract_id": values.get("contract_id"),
 
             # Human review information
             "human_decision": values.get("human_decision"),
@@ -123,6 +125,9 @@ def create_review_router(graph):
                 values.get("llm_analysis_errors", [])
             ),
             "llm_analysis_errors": values.get("llm_analysis_errors", []),
+
+            # Final report
+            "final_report": values.get("final_report") or None,
 
             # Workflow state
             "pending": bool(snapshot.next),

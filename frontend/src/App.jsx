@@ -1066,12 +1066,13 @@ async function startAnalysis(event) {
               </>
             )}
 
-            {review.final_report && (
-              <ResultList
-                title="Final Review Report"
-                items={[review.final_report]}
-              />
-            )}
+            {review.final_report &&
+          Object.keys(review.final_report).length > 0 && (
+            <ResultList
+              title="Final Review Report"
+              items={[review.final_report]}
+            />
+          )}
           </>
         )}
       </>
