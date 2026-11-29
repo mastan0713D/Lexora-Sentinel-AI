@@ -33,6 +33,7 @@ function formatValue(value) {
 function ResultList({ title, items }) {
   const isClause = title.includes('Clauses')
   const isGemini = title.includes('Gemini')
+  const isRisk = title.includes('Risk Findings')
   const isObligation =
     title.includes('Obligations') ||
     title.includes('Deadline Evidence')
@@ -82,6 +83,11 @@ function ResultList({ title, items }) {
           const lifecycle = item.lifecycle_intelligence || {}
           const renewal = item.renewal_intelligence || {}
           const deadline = item.deadline_intelligence || []
+          const riskAssessment = item.risk_assessment || {}
+          const recommendationData = item.risk_recommendations || {}
+          const recommendations = recommendationData.recommendations || []
+          const comparisons = item.rule_comparisons || []
+          const sourceReferences = item.source_references || []
 
           const uncertain =
             item.uncertainty === true ||
@@ -115,8 +121,10 @@ function ResultList({ title, items }) {
 
                 <StatusBadge
                   value={
-                    isGemini
-                      ? item.review_required
+                    isRisk
+                      ? riskAssessment.risk_level || riskAssessment.risk_status || 'Not assessed'
+                      : isGemini
+                        ? item.review_required
                         ? 'Review Required'
                         : 'Analyzed'
                       : isObligation
@@ -125,7 +133,11 @@ function ResultList({ title, items }) {
                           ? 'Uncertain'
                           : 'Extracted'
                   }
-                  warning={uncertain || item.review_required === true}
+                  warning={
+                    uncertain ||
+                    item.review_required === true ||
+                    (isRisk && riskAssessment.requires_human_review === true)
+                  }
                 />
               </div>
 
@@ -252,7 +264,140 @@ function ResultList({ title, items }) {
                 </>
               )}
 
-              {!isClause && !isGemini && !isObligation && (
+              {isRisk && (
+                <>
+                  <div className="intelligence-field">
+                    <span>Clause Category</span>
+                    <strong>{showValue(item.category)}</strong>
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Contract Evidence</span>
+                    <p>{showValue(item.contract_evidence)}</p>
+                  </div>
+
+                  <div className="intelligence-field">
+                    <span>Risk Assessment Status</span>
+                    <strong>{showValue(riskAssessment.risk_status)}</strong>
+                  </div>
+
+                  <div className="intelligence-field">
+                    <span>Risk Score</span>
+                    <strong>
+                      {riskAssessment.risk_score ?? 'Not assessed'} / 100
+                    </strong>
+                  </div>
+
+                  <div className="intelligence-field">
+                    <span>Risk Level</span>
+                    <strong>{showValue(riskAssessment.risk_level)}</strong>
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Risk Explanation</span>
+                    <p>{showValue(riskAssessment.reason)}</p>
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Approved Playbook Evidence</span>
+                    {item.playbook_evidence?.length ? (
+                      item.playbook_evidence.map((evidence, i) => (
+                        <p key={i}>{evidence}</p>
+                      ))
+                    ) : (
+                      <p>No approved playbook evidence available.</p>
+                    )}
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Rule Comparisons</span>
+                    {comparisons.length ? (
+                      comparisons.map((comparison, i) => (
+                        <div key={i}>
+                          <strong>{comparison.rule_id}</strong>
+                          <p>
+                            Status: {comparison.comparison_status}
+                          </p>
+                          <p>
+                            {showValue(comparison.explanation)}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p>No rule comparisons available.</p>
+                    )}
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Assessed Policy Rules</span>
+                    {riskAssessment.assessed_rules?.length ? (
+                      riskAssessment.assessed_rules.map((rule, i) => (
+                        <p key={i}>
+                          {rule.rule_id} — {rule.risk_points} points
+                          {' | '}
+                          {rule.policy_version}
+                        </p>
+                      ))
+                    ) : (
+                      <p>No eligible assessed rules.</p>
+                    )}
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Reviewer Recommendations</span>
+
+                    {recommendationData.recommendation_status === 'GENERATED' &&
+                    recommendations.length ? (
+                      recommendations.map((recommendation, i) => (
+                        <div key={i}>
+                          <strong>{recommendation.rule_id}</strong>
+                          <p>{recommendation.reviewer_action}</p>
+                          <p>
+                            Comparison: {recommendation.comparison_status}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p>
+                        {recommendationData.reason ||
+                          'Recommendations are not available. Manual review is required.'}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="intelligence-description">
+                    <span>Evidence Source References</span>
+                    {sourceReferences.length ? (
+                      sourceReferences.map((source, i) => (
+                        <p key={i}>
+                          Rule: {showValue(source.rule_id)}
+                          {' | '}
+                          Document: {showValue(source.document_id)}
+                          {' | '}
+                          Page: {showValue(source.page_number)}
+                          {' | '}
+                          Chunk: {showValue(source.chunk_id)}
+                        </p>
+                      ))
+                    ) : (
+                      <p>No source references available.</p>
+                    )}
+                  </div>
+
+                  <div className="intelligence-card-footer">
+                    <span>
+                      Human Review: {riskAssessment.requires_human_review
+                        ? 'Required'
+                        : 'Not required'}
+                    </span>
+                    <span>
+                      Policy: {showValue(riskAssessment.policy_version)}
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {!isClause && !isGemini && !isObligation && !isRisk && (
                 <pre>{formatValue(item)}</pre>
               )}
             </article>

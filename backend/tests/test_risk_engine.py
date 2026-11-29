@@ -196,3 +196,58 @@ def test_every_assessment_requires_human_review():
 
     assert result["requires_human_review"] is True
     assert result["uncertainty"] is True
+def test_valid_termination_comparison_is_assessed_alongside_manual_rule():
+    finding = make_finding()
+
+    finding["category"] = "termination"
+    finding["contract_evidence"] = (
+        "A material breach must be cured within 15 calendar days."
+    )
+
+    finding["playbook_evidence"] = [
+        "The party receives 30 calendar days to cure a material breach.",
+        "Convenience termination requires 60 days notice."
+    ]
+
+    finding["source_references"] = [
+        {
+            "document_id": "PB-02",
+            "document_name": "Termination Playbook",
+            "playbook_version": "1.0",
+            "page_number": 1,
+            "chunk_id": "chunk-term-001",
+            "rule_id": "TERM-01",
+        },
+        {
+            "document_id": "PB-02",
+            "document_name": "Termination Playbook",
+            "playbook_version": "1.0",
+            "page_number": 2,
+            "chunk_id": "chunk-term-002",
+            "rule_id": "TERM-02",
+        },
+    ]
+
+    finding["rule_comparisons"] = [
+        {
+            "rule_id": "TERM-01",
+            "comparison_status": "CONTRACT_PERIOD_SHORTER",
+            "explanation": "Contract: 15 days. Playbook: 30 days.",
+        },
+        {
+            "rule_id": "TERM-02",
+            "comparison_status": "REQUIRES_MANUAL_COMPARISON",
+            "explanation": "Manual review is required.",
+        },
+    ]
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "ASSESSED"
+    assert result["risk_score"] == 70
+    assert result["risk_level"] == "HIGH"
+    assert result["evidence_backed"] is True
+    assert result["requires_human_review"] is True
+
+    assert len(result["assessed_rules"]) == 1
+    assert result["assessed_rules"][0]["rule_id"] == "TERM-01"

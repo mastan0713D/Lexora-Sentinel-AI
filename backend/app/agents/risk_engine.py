@@ -137,9 +137,22 @@ def assess_finding_risk(
                 f"Traceable source reference is missing for rule {rule_id}."
             )
 
-        if comparison_status in INCOMPLETE_STATUSES:
+        # Skip comparisons that are not yet supported.
+        # Other valid comparisons in the same finding can still be assessed.
+        if comparison_status in {
+            "NOT_EVIDENCED",
+            "INCOMPARABLE_PERIOD_UNITS",
+            "REQUIRES_MANUAL_COMPARISON",
+        }:
+            continue
+
+        # Unknown rules and category mismatches remain blocked.
+        if comparison_status in {
+            "UNKNOWN_RULE",
+            "CATEGORY_MISMATCH",
+        }:
             return _not_assessed(
-                f"Comparison {rule_id} is incomplete: {comparison_status}."
+                f"Comparison {rule_id} is invalid: {comparison_status}."
             )
 
         # Do not treat an arbitrary comparison status as assessed.

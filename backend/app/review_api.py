@@ -116,11 +116,13 @@ def create_review_router(graph):
             "obligation_summary": values.get("obligation_summary", {}),
 
             # Gemini AI analysis
+            # Gemini AI analysis
             "llm_analysis_status": values.get("llm_analysis_status"),
             "llm_analysis": values.get("llm_analysis", []),
             "llm_analysis_error_count": len(
                 values.get("llm_analysis_errors", [])
             ),
+            "llm_analysis_errors": values.get("llm_analysis_errors", []),
 
             # Workflow state
             "pending": bool(snapshot.next),

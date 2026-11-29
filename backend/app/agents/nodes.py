@@ -21,8 +21,8 @@ from app.agents.obligation_lifecycle import (
 )
 CATEGORIES = {
     "payment": ["payment", "invoice", "fee", "fees"],
-    "termination": ["termination", "terminate", "breach", "cure"],
     "confidentiality": ["confidential", "confidentiality"],
+    "termination": ["termination", "terminate", "breach", "cure"],
     "renewal": ["renewal", "renew", "non-renewal"],
     "liability": ["liability", "damages", "indemnity", "indemnification"],
     "governing_law": ["governing law", "jurisdiction", "laws of"],

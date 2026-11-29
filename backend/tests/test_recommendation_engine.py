@@ -94,3 +94,50 @@ def test_invalid_finding():
     result = generate_risk_recommendations(None)
 
     assert result["recommendation_status"] == "NOT_GENERATED"
+
+
+def test_termination_cure_period_recommendation():
+    rule = get_approved_risk_rule("TERM-01")
+
+    finding = {
+        "source_references": [
+            {
+                "rule_id": "TERM-01",
+                "document_id": "PB-02",
+                "chunk_id": "chunk-term-001",
+            }
+        ],
+        "risk_assessment": {
+            "risk_status": "ASSESSED",
+            "risk_score": 70,
+            "risk_level": "HIGH",
+            "evidence_backed": True,
+            "policy_version": rule["policy_version"],
+            "assessed_rules": [
+                {
+                    "rule_id": "TERM-01",
+                    "policy_version": rule["policy_version"],
+                    "comparison_status": "CONTRACT_PERIOD_SHORTER",
+                    "comparison_explanation": (
+                        "Contract cure period: 15 calendar days. "
+                        "Approved playbook cure period: 30 calendar days."
+                    ),
+                }
+            ],
+        },
+    }
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "GENERATED"
+    assert len(result["recommendations"]) == 1
+
+    recommendation = result["recommendations"][0]
+
+    assert recommendation["rule_id"] == "TERM-01"
+    assert recommendation["risk_level"] == "HIGH"
+    assert recommendation["reviewer_action"]
+    assert recommendation["source_references"]
+    assert recommendation["requires_human_review"] is True
+
+    assert result["requires_human_review"] is True

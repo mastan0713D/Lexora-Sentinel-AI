@@ -183,3 +183,25 @@ def test_termination_different_period_units():
 
     assert result["comparison_status"] == "INCOMPARABLE_PERIOD_UNITS"
     assert result["requires_human_review"] is True
+
+def test_termination_unspecified_unit_requires_clarification():
+    result = compare_clause_with_rule(
+        category="termination",
+        contract_text=(
+            "A material breach must be cured within "
+            "15 days after written notice."
+        ),
+        rule_id="TERM-01",
+        playbook_text=(
+            "The breaching party must receive "
+            "30 calendar days to cure a material breach."
+        ),
+    )
+
+    assert result["comparison_status"] == "INCOMPARABLE_PERIOD_UNITS"
+    assert result["contract_period_days"] == 15
+    assert result["playbook_period_days"] == 30
+    assert result["contract_period_unit"] == "unspecified"
+    assert result["playbook_period_unit"] == "calendar"
+    assert result["difference_days"] is None
+    assert result["requires_human_review"] is True
