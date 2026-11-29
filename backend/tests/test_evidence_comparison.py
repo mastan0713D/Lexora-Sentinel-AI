@@ -205,3 +205,118 @@ def test_termination_unspecified_unit_requires_clarification():
     assert result["playbook_period_unit"] == "calendar"
     assert result["difference_days"] is None
     assert result["requires_human_review"] is True
+
+def test_ren01_matching_automatic_renewal_conditions():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "This agreement automatically renews for successive "
+            "one-year terms unless either party gives written "
+            "non-renewal notice at least 60 calendar days before "
+            "the current term ends."
+        ),
+        rule_id="REN-01",
+        playbook_text=(
+            "Renewal may occur for successive one-year terms only "
+            "when the agreement clearly states the renewal term "
+            "and requires written non-renewal notice at least "
+            "60 calendar days before the current term ends."
+        ),
+    )
+
+    assert result["comparison_status"] == "RENEWAL_CONDITIONS_MATCH"
+    assert result["requires_human_review"] is True
+
+
+def test_ren01_shorter_notice_requires_review():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "This agreement automatically renews for successive "
+            "one-year terms unless either party gives written "
+            "non-renewal notice 30 calendar days before expiry."
+        ),
+        rule_id="REN-01",
+        playbook_text=(
+            "Successive one-year automatic renewal requires "
+            "written non-renewal notice at least "
+            "60 calendar days before the current term ends."
+        ),
+    )
+
+    assert result["comparison_status"] == "RENEWAL_NOTICE_SHORTER"
+    assert result["requires_human_review"] is True
+
+
+def test_ren01_different_renewal_duration_requires_review():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "This agreement automatically renews for successive "
+            "two-year terms with 60 calendar days' written "
+            "non-renewal notice before the current term ends."
+        ),
+        rule_id="REN-01",
+        playbook_text=(
+            "Successive one-year automatic renewal requires "
+            "60 calendar days' written non-renewal notice."
+        ),
+    )
+
+    assert result["comparison_status"] == "RENEWAL_TERM_MISMATCH"
+    assert result["requires_human_review"] is True
+
+
+def test_ren02_missing_renewal_duration_is_incomplete():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "This agreement automatically renews unless "
+            "either party gives 60 calendar days' written "
+            "non-renewal notice."
+        ),
+        rule_id="REN-02",
+        playbook_text=(
+            "If renewal duration is unclear or absent, "
+            "classify as Requires Human Review or Not Evidenced."
+        ),
+    )
+
+    assert result["comparison_status"] == "RENEWAL_DETAILS_INCOMPLETE"
+    assert result["requires_human_review"] is True
+
+
+def test_ren02_missing_notice_deadline_is_incomplete():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "This agreement automatically renews for "
+            "successive one-year terms."
+        ),
+        rule_id="REN-02",
+        playbook_text=(
+            "If the notice deadline is unclear or absent, "
+            "classify as Requires Human Review or Not Evidenced."
+        ),
+    )
+
+    assert result["comparison_status"] == "RENEWAL_DETAILS_INCOMPLETE"
+    assert result["requires_human_review"] is True
+
+
+def test_ren01_manual_renewal_is_not_assumed_to_be_a_deviation():
+    result = compare_clause_with_rule(
+        category="renewal",
+        contract_text=(
+            "Renewal requires a written amendment signed "
+            "by both parties."
+        ),
+        rule_id="REN-01",
+        playbook_text=(
+            "Preferred position: renewal may occur for "
+            "successive one-year automatic renewal terms."
+        ),
+    )
+
+    assert result["comparison_status"] == "REQUIRES_MANUAL_COMPARISON"
+    assert result["requires_human_review"] is True

@@ -152,6 +152,245 @@ def compare_payment_period(
     )
 
 
+RENEWAL_NUMBER_WORDS = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+}
+
+
+def _extract_renewal_type(text: str) -> str | None:
+    """Identify explicit automatic or mutual/manual renewal."""
+
+    automatic = re.search(
+        r"\b(?:automatically\s+renew\w*|auto[- ]renew\w*|"
+        r"automatic\s+renewal)\b",
+        text,
+        re.IGNORECASE,
+    )
+
+    manual = re.search(
+        r"\b(?:renewal\s+requires|may\s+be\s+renewed|"
+        r"renewed\s+by\s+mutual|mutual\s+written\s+agreement|"
+        r"written\s+amendment\s+signed\s+by\s+both\s+parties)\b",
+        text,
+        re.IGNORECASE,
+    )
+
+    if automatic and not manual:
+        return "AUTOMATIC"
+
+    if manual and not automatic:
+        return "MANUAL"
+
+    return None
+
+
+def _renewal_sentences(text: str) -> list[str]:
+    """Return sentences containing renewal-related wording."""
+
+    return [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+", text)
+        if re.search(r"\brenew\w*\b", sentence, re.IGNORECASE)
+    ]
+
+
+def _extract_renewal_duration(text: str) -> dict[str, Any] | None:
+    """Extract an explicitly stated renewal duration in months."""
+
+    pattern = re.compile(
+        r"\b(?P<number>\d+|one|two|three|four|five|six|"
+        r"seven|eight|nine|ten|eleven|twelve)"
+        r"\s*[- ]?\s*(?P<unit>years?|months?)\b",
+        re.IGNORECASE,
+    )
+
+    for sentence in _renewal_sentences(text):
+        match = pattern.search(sentence)
+
+        if not match:
+            continue
+
+        raw_number = match.group("number").lower()
+
+        number = (
+            int(raw_number)
+            if raw_number.isdigit()
+            else RENEWAL_NUMBER_WORDS.get(raw_number)
+        )
+
+        if number is None:
+            return None
+
+        unit = match.group("unit").lower()
+
+        months = number * 12 if unit.startswith("year") else number
+
+        return {
+            "value": months,
+            "unit": "months",
+        }
+
+    return None
+
+
+def _extract_renewal_notice(text: str) -> dict[str, Any] | None:
+    """Extract a notice period associated with renewal."""
+
+    for sentence in _renewal_sentences(text):
+
+        if not re.search(
+            r"\b(?:notice|notify|non[- ]renewal)\b",
+            sentence,
+            re.IGNORECASE,
+        ):
+            continue
+
+        periods = extract_day_periods(sentence)
+
+        if not periods:
+            continue
+
+        return periods[0]
+
+    return None
+
+
+def _has_renewal_notice_timing(text: str) -> bool:
+    """Check whether notice is tied to the current term's end."""
+
+    return bool(
+        re.search(
+            r"\b(?:before|prior\s+to)\b"
+            r".{0,60}\b(?:current\s+term\s+ends?|"
+            r"end\s+of\s+(?:the\s+)?(?:current\s+)?term|"
+            r"expiration|expiry|expiry\s+date)\b",
+            text,
+            re.IGNORECASE,
+        )
+    )
+
+
+def _compare_renewal_rule(
+    contract_text: str,
+    rule_id: str,
+) -> dict[str, Any]:
+
+    renewal_type = _extract_renewal_type(contract_text)
+    duration = _extract_renewal_duration(contract_text)
+    notice = _extract_renewal_notice(contract_text)
+    timing_present = _has_renewal_notice_timing(contract_text)
+
+    base = {
+        "rule_id": rule_id,
+        "renewal_type": renewal_type,
+        "renewal_duration_months": (
+            duration["value"] if duration else None
+        ),
+        "notice_period_days": (
+            notice["value"] if notice else None
+        ),
+        "notice_period_unit": (
+            notice["unit"] if notice else None
+        ),
+        "notice_timing_present": timing_present,
+        "requires_human_review": True,
+    }
+
+    if rule_id == "REN-01" and renewal_type != "AUTOMATIC":
+        return {
+            **base,
+            "comparison_status": "REQUIRES_MANUAL_COMPARISON",
+            "explanation": (
+                "The contract does not establish an unambiguous "
+                "automatic renewal condition."
+            ),
+        }
+
+    if renewal_type is None:
+        return {
+            **base,
+            "comparison_status": "RENEWAL_DETAILS_INCOMPLETE",
+            "explanation": (
+                "Automatic versus mutual renewal is unclear or absent."
+            ),
+        }
+
+    if (
+        duration is None
+        or notice is None
+        or not timing_present
+    ):
+        return {
+            **base,
+            "comparison_status": "RENEWAL_DETAILS_INCOMPLETE",
+            "explanation": (
+                "Renewal duration, notice period or notice timing "
+                "is missing or unclear."
+            ),
+        }
+
+    if notice["unit"] != "calendar":
+        return {
+            **base,
+            "comparison_status": "RENEWAL_DETAILS_INCOMPLETE",
+            "explanation": (
+                "The renewal notice period is not explicitly stated "
+                "in calendar days."
+            ),
+        }
+
+    if rule_id == "REN-01":
+
+        if duration["value"] != 12:
+            return {
+                **base,
+                "comparison_status": "RENEWAL_TERM_MISMATCH",
+                "explanation": (
+                    "The contract renewal duration differs from "
+                    "the approved one-year renewal term."
+                ),
+            }
+
+        if notice["value"] < 60:
+            return {
+                **base,
+                "comparison_status": "RENEWAL_NOTICE_SHORTER",
+                "explanation": (
+                    "The contract provides less than 60 calendar "
+                    "days for written non-renewal notice."
+                ),
+            }
+
+        return {
+            **base,
+            "comparison_status": "RENEWAL_CONDITIONS_MATCH",
+            "explanation": (
+                "The extracted automatic renewal duration and "
+                "notice conditions meet the stated REN-01 requirements. "
+                "Human verification is still required."
+            ),
+        }
+
+    return {
+        **base,
+        "comparison_status": "RENEWAL_DETAILS_COMPLETE",
+        "explanation": (
+            "The renewal type, duration and notice information "
+            "were identified. Human verification remains required."
+        ),
+    }
+
 def compare_clause_with_rule(
     category: str,
     contract_text: str,
@@ -176,6 +415,12 @@ def compare_clause_with_rule(
         }
 
     # Payment period and termination cure-period comparison.
+        # Phase 9.4: Approved renewal evidence comparison.
+    if rule_id in {"REN-01", "REN-02"}:
+        return _compare_renewal_rule(
+            contract_text=contract_text,
+            rule_id=rule_id,
+        )
     if rule_id in {"PAY-01", "TERM-01"}:
 
         contract_periods = extract_day_periods(contract_text)
