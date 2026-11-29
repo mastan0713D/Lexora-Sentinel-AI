@@ -1091,3 +1091,2803 @@
     border-top: 1px solid #d1d5db;
   }
 }
+
+/* ==========================================
+   FIXED DESKTOP SIDEBAR
+   Sidebar stays visible while main page scrolls
+========================================== */
+
+@media (min-width: 761px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    max-height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  .main-content {
+    min-width: 0;
+  }
+}
+
+/* ==========================================
+   LEXORA SENTINEL AI — PREMIUM UI FOUNDATION
+========================================== */
+
+:root {
+  --lex-bg: #080d18;
+  --lex-sidebar: #0b1321;
+  --lex-surface: #101b2b;
+  --lex-surface-hover: #152338;
+  --lex-border: rgba(148, 163, 184, 0.13);
+  --lex-text: #edf4fc;
+  --lex-muted: #8b9bb1;
+  --lex-cyan: #55d6e5;
+  --lex-blue: #5b9df0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--lex-bg);
+  color: var(--lex-text);
+}
+
+.app-shell {
+  background:
+    radial-gradient(
+      ellipse at 80% 0%,
+      rgba(26, 79, 112, 0.10),
+      transparent 38%
+    ),
+    var(--lex-bg);
+}
+
+/* Sidebar */
+
+.sidebar {
+  background: linear-gradient(
+    180deg,
+    #0d1727 0%,
+    #0a1220 100%
+  );
+  border-right: 1px solid var(--lex-border);
+  padding: 27px 16px;
+}
+
+.brand {
+  padding-bottom: 38px;
+}
+
+.brand-icon {
+  background: linear-gradient(135deg, #164b69, #117b91);
+  border: 1px solid rgba(85, 214, 229, 0.25);
+  box-shadow: 0 5px 25px rgba(26, 161, 190, 0.15);
+}
+
+.brand h2 {
+  color: #f1f7ff;
+  letter-spacing: 2px;
+}
+
+.brand span {
+  color: var(--lex-cyan);
+  font-weight: 700;
+}
+
+/* Navigation */
+
+.workspace-label {
+  color: #60748e;
+  letter-spacing: 2px;
+  padding-left: 13px;
+  margin-bottom: 5px;
+}
+
+.navigation {
+  gap: 7px;
+}
+
+.nav-item {
+  min-height: 45px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #93a4bb;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.nav-item:hover {
+  color: #e8f7ff;
+  background: rgba(70, 119, 158, 0.12);
+  border-color: rgba(85, 214, 229, 0.10);
+  transform: translateX(2px);
+}
+
+.nav-item.active {
+  color: #7ce4ed;
+  background: linear-gradient(
+    100deg,
+    rgba(25, 102, 126, 0.28),
+    rgba(26, 52, 78, 0.35)
+  );
+  border-color: rgba(85, 214, 229, 0.17);
+  box-shadow:
+    inset 3px 0 #55d6e5,
+    0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+/* Secure workspace */
+
+.security-card {
+  background: linear-gradient(
+    135deg,
+    rgba(18, 51, 66, 0.72),
+    rgba(17, 31, 47, 0.92)
+  );
+  border-color: rgba(85, 214, 229, 0.16);
+  border-radius: 12px;
+  padding: 15px 12px;
+}
+
+/* Header */
+
+.main-content {
+  background: transparent;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 82px;
+  background: rgba(10, 18, 32, 0.91);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--lex-border);
+  padding: 0 38px;
+}
+
+.breadcrumb {
+  color: #71839c;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+}
+
+.topbar h1 {
+  color: #f1f6fd;
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+
+.icon-button {
+  border-radius: 9px;
+  transition: 180ms ease;
+}
+
+.icon-button:hover {
+  color: var(--lex-cyan);
+  background: rgba(85, 214, 229, 0.09);
+}
+
+.avatar {
+  background: linear-gradient(135deg, #194c68, #19334d);
+  border-color: rgba(85, 214, 229, 0.25);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.2);
+}
+
+/* Main workspace */
+
+.page-content {
+  max-width: 1560px;
+  padding: 34px 40px 25px;
+}
+
+.welcome-section {
+  position: relative;
+  border-color: rgba(85, 214, 229, 0.19);
+  border-radius: 17px;
+  background:
+    radial-gradient(
+      circle at 85% 25%,
+      rgba(39, 146, 170, 0.19),
+      transparent 34%
+    ),
+    linear-gradient(115deg, #101f33, #102237 65%, #102b3a);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.14);
+}
+
+.welcome-section h2 {
+  letter-spacing: -1.2px;
+  line-height: 1.18;
+}
+
+.welcome-section h2 span {
+  background: linear-gradient(90deg, #69e0e8, #76baf8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Panels and metrics */
+
+.metric-card,
+.panel {
+  border-color: var(--lex-border);
+  background: linear-gradient(
+    145deg,
+    rgba(18, 30, 48, 0.97),
+    rgba(13, 24, 40, 0.97)
+  );
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.10);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.metric-card:hover,
+.panel:hover {
+  border-color: rgba(85, 214, 229, 0.20);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.17);
+}
+
+.metric-value {
+  color: #f0f6ff;
+  letter-spacing: -0.8px;
+}
+
+.metric-title {
+  color: #a0b0c5;
+}
+
+.panel-heading h3,
+.thread-panel h3 {
+  color: #edf5ff;
+  letter-spacing: -0.3px;
+}
+
+/* Buttons */
+
+.primary-button {
+  background: linear-gradient(105deg, #61dce5, #64b5ed);
+  box-shadow: 0 5px 18px rgba(67, 185, 210, 0.12);
+  transition: 180ms ease;
+}
+
+.primary-button:hover {
+  box-shadow: 0 8px 24px rgba(67, 185, 210, 0.23);
+  transform: translateY(-2px);
+}
+
+.secondary-button {
+  transition: 180ms ease;
+}
+
+.secondary-button:hover {
+  background: #1b3b52;
+  border-color: #3b819b;
+}
+
+/* Focus accessibility */
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--lex-cyan);
+  outline-offset: 3px;
+}
+
+/* Responsive refinement */
+
+@media (max-width: 1050px) {
+  .page-content {
+    padding: 27px 23px;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    height: 72px;
+    padding: 0 15px;
+  }
+
+  .page-content {
+    padding: 19px 14px;
+  }
+
+  .welcome-section {
+    border-radius: 13px;
+  }
+
+  .sidebar {
+    box-shadow: 20px 0 60px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+/* Premium navigation groups */
+
+.nav-group {
+  display: grid;
+  gap: 5px;
+}
+
+.nav-group-label {
+  padding: 16px 12px 5px;
+  color: #62758e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.nav-group:first-child .nav-group-label {
+  padding-top: 5px;
+}
+
+.nav-group .nav-item {
+  width: 100%;
+}
+
+
+/* ==========================================
+   REPORTS AND SETTINGS WORKSPACES
+========================================== */
+
+.workspace-page {
+  display: grid;
+  gap: 22px;
+  width: 100%;
+}
+
+.workspace-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid rgba(85, 214, 229, 0.16);
+  border-radius: 14px;
+  background: linear-gradient(120deg, #11243a, #102032);
+}
+
+.workspace-page-header h2 {
+  margin: 10px 0 7px;
+  color: #f0f6ff;
+  font: 700 25px 'Space Grotesk', sans-serif;
+}
+
+.workspace-page-header p {
+  margin: 0;
+  color: #94a7bc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.report-availability-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid rgba(74, 211, 165, 0.22);
+  border-radius: 11px;
+  background: rgba(27, 91, 69, 0.15);
+  color: #73ddb5;
+}
+
+.report-availability-card strong {
+  color: #c6f6df;
+  font-size: 13px;
+}
+
+.report-availability-card p {
+  margin: 6px 0 0;
+  color: #9bb9b0;
+  font-size: 11px;
+}
+
+.workspace-empty-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 65px 25px;
+  border: 1px dashed #31445d;
+  border-radius: 14px;
+  background: rgba(16, 27, 43, 0.65);
+}
+
+.workspace-empty-state > svg {
+  color: #62cddd;
+  margin-bottom: 13px;
+}
+
+.workspace-empty-state h3 {
+  color: #eaf2fc;
+  margin: 5px 0;
+}
+
+.workspace-empty-state p {
+  max-width: 420px;
+  color: #91a3b9;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.workspace-empty-state .primary-button {
+  width: auto;
+  margin-top: 12px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.settings-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid var(--lex-border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #121f32, #0e1929);
+}
+
+.settings-card-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #65d5e4;
+  background: #183449;
+}
+
+.settings-card > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-card > div > span {
+  color: #71869e;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.settings-card h3 {
+  margin: 7px 0;
+  color: #e9f2fd;
+  font-size: 14px;
+}
+
+.settings-card p {
+  margin: 0;
+  color: #8da0b7;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.settings-status,
+.settings-warning {
+  position: absolute;
+  top: 16px;
+  right: 15px;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.settings-status {
+  color: #75dbb4;
+  background: rgba(57, 180, 130, 0.12);
+}
+
+.settings-warning {
+  color: #f2bd73;
+  background: rgba(231, 160, 63, 0.12);
+}
+
+.settings-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid rgba(85, 214, 229, 0.16);
+  border-radius: 11px;
+  background: rgba(19, 49, 64, 0.35);
+  color: #64d5e3;
+}
+
+.settings-security-note strong {
+  color: #d7edf5;
+  font-size: 12px;
+}
+
+.settings-security-note p {
+  margin: 6px 0 0;
+  color: #92a9bb;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .workspace-page-header {
+    padding: 19px;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-card {
+    padding: 17px;
+  }
+}
+
+/* Premium Overview Hero */
+.welcome-section {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 265px;
+  padding: 38px 42px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 85% 45%, rgba(59, 130, 246, 0.18), transparent 32%),
+    linear-gradient(120deg, #101e35 0%, #172c49 58%, #14233d 100%);
+  color: #ffffff;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+}
+
+.welcome-section .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 17px;
+  color: #93c5fd;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.welcome-section h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(30px, 4vw, 43px);
+  line-height: 1.12;
+  letter-spacing: -1.7px;
+}
+
+.welcome-section h2 span {
+  color: #8fc5ff;
+}
+
+.welcome-section p {
+  max-width: 570px;
+  margin: 15px 0 20px;
+  color: #c2d0e2;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.welcome-status {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 20px;
+}
+
+.welcome-status .status-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+}
+
+.welcome-status .status-dot.review-active {
+  background: #34d399;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.6);
+}
+
+.welcome-status div {
+  display: grid;
+  gap: 3px;
+}
+
+.welcome-status strong {
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.welcome-status span:not(.status-dot) {
+  color: #9fb3cb;
+  font-size: 11px;
+}
+
+.welcome-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 17px;
+  margin-top: 22px;
+}
+
+.welcome-highlights span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b9cce2;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.welcome-highlights svg {
+  color: #8fc5ff;
+}
+
+.welcome-graphic {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 220px;
+  padding: 15px;
+}
+
+.welcome-graphic-ring {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  border-radius: 50%;
+  background: rgba(96, 165, 250, 0.07);
+  box-shadow:
+    0 0 0 12px rgba(96, 165, 250, 0.035),
+    0 0 55px rgba(59, 130, 246, 0.15);
+}
+
+.welcome-graphic-inner {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  border-radius: 30px;
+  background: linear-gradient(145deg, #254d78, #142b49);
+  color: #bfdbfe;
+}
+
+.graphic-label {
+  margin-top: 19px;
+  color: #e2eefa;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.graphic-subtitle {
+  margin-top: 5px;
+  color: #8fa9c5;
+  font-size: 8px;
+  letter-spacing: 1.2px;
+}
+
+@media (max-width: 760px) {
+  .welcome-section {
+    min-height: auto;
+    padding: 28px 23px;
+  }
+
+  .welcome-graphic {
+    display: none;
+  }
+
+  .welcome-highlights {
+    gap: 12px;
+  }
+}
+
+/* Contract Analysis Workspace */
+.analysis-workspace {
+  display: grid;
+  gap: 22px;
+}
+
+.analysis-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border: 1px solid var(--lex-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff, #f2f7ff);
+}
+
+.analysis-hero h2 {
+  margin: 9px 0;
+  color: #172b46;
+  font-size: 27px;
+  letter-spacing: -0.7px;
+}
+
+.analysis-hero p {
+  max-width: 650px;
+  margin: 0;
+  color: #687b92;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.analysis-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: #e8f1ff;
+  color: #2563eb;
+}
+
+.analysis-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.analysis-stat-card {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 21px;
+  border: 1px solid var(--lex-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.analysis-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.analysis-stat-icon.blue {
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.analysis-stat-icon.purple {
+  background: #f1edff;
+  color: #7952d8;
+}
+
+.analysis-stat-icon.green {
+  background: #e8f8f0;
+  color: #15945c;
+}
+
+.analysis-stat-card > span {
+  color: #718198;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.analysis-stat-card > strong {
+  color: #172b46;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.analysis-stat-card > small {
+  color: #8a9aaf;
+  font-size: 10px;
+}
+
+.analysis-status-panel,
+.analysis-results-section {
+  padding: 23px;
+  border: 1px solid var(--lex-border);
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.analysis-status-heading,
+.analysis-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  color: #6480a1;
+}
+
+.analysis-status-heading h3,
+.analysis-section-heading h3 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 18px;
+}
+
+.analysis-section-heading p {
+  margin: 6px 0 0;
+  color: #8291a5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.analysis-status-content {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.analysis-status-content > div {
+  display: grid;
+  gap: 8px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #f6f8fc;
+  min-width: 0;
+}
+
+.analysis-status-content span {
+  color: #8492a6;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.analysis-status-content strong {
+  color: #253b57;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.analysis-disclaimer {
+  margin: 16px 0 0;
+  color: #8795a8;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .analysis-stats,
+  .analysis-status-content {
+    grid-template-columns: 1fr;
+  }
+
+  .analysis-hero {
+    padding: 22px;
+  }
+
+  .analysis-hero-icon {
+    display: none;
+  }
+
+  .analysis-status-panel,
+  .analysis-results-section {
+    padding: 17px;
+  }
+}
+
+/* Risk Intelligence Workspace */
+
+.risk-workspace {
+  display: grid;
+  gap: 22px;
+}
+
+.risk-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border: 1px solid var(--lex-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff, #fff6f2);
+}
+
+.risk-hero h2 {
+  margin: 9px 0;
+  color: #172b46;
+  font-size: 27px;
+  letter-spacing: -0.7px;
+}
+
+.risk-hero p {
+  max-width: 650px;
+  margin: 0;
+  color: #687b92;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.risk-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: #fff0e9;
+  color: #e16b38;
+}
+
+.risk-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.risk-metric-card {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 20px;
+  border: 1px solid var(--lex-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.risk-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.risk-metric-icon.blue {
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.risk-metric-icon.green {
+  background: #e8f8f0;
+  color: #15945c;
+}
+
+.risk-metric-icon.orange {
+  background: #fff4e5;
+  color: #d88724;
+}
+
+.risk-metric-icon.red {
+  background: #fff0f0;
+  color: #dc5050;
+}
+
+.risk-metric-card > span {
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.risk-metric-card > strong {
+  color: #172b46;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.risk-metric-card > small {
+  color: #8a9aaf;
+  font-size: 10px;
+}
+
+.risk-overview-panel,
+.risk-distribution-panel,
+.risk-findings-panel {
+  padding: 23px;
+  border: 1px solid var(--lex-border);
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.risk-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  color: #6480a1;
+}
+
+.risk-panel-heading h3 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 18px;
+}
+
+.risk-panel-heading p {
+  margin: 7px 0 0;
+  color: #8291a5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.risk-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.risk-status-grid > div {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f6f8fc;
+}
+
+.risk-status-grid span {
+  color: #8492a6;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.risk-status-grid strong {
+  color: #253b57;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.risk-disclaimer {
+  margin: 16px 0 0;
+  color: #8795a8;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.risk-distribution-list {
+  display: grid;
+  gap: 19px;
+}
+
+.risk-distribution-row {
+  display: grid;
+  gap: 9px;
+}
+
+.risk-distribution-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.risk-distribution-label strong {
+  color: #344963;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.risk-distribution-label span {
+  color: #657991;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.risk-progress-track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf1f6;
+}
+
+.risk-progress-fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: #64748b;
+  transition: width 0.35s ease;
+}
+
+.risk-progress-fill.high,
+.risk-progress-fill.critical {
+  background: #e45d5d;
+}
+
+.risk-progress-fill.medium {
+  background: #e6a23c;
+}
+
+.risk-progress-fill.low {
+  background: #36a779;
+}
+
+@media (max-width: 1000px) {
+  .risk-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .risk-hero {
+    padding: 22px;
+  }
+
+  .risk-hero-icon {
+    display: none;
+  }
+
+  .risk-status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .risk-overview-panel,
+  .risk-distribution-panel,
+  .risk-findings-panel {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 460px) {
+  .risk-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Obligation Management Workspace */
+
+.obligation-workspace {
+  display: grid;
+  gap: 22px;
+}
+
+.obligation-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border: 1px solid var(--lex-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff, #f1f8f5);
+}
+
+.obligation-hero h2 {
+  margin: 9px 0;
+  color: #172b46;
+  font-size: 27px;
+  letter-spacing: -0.7px;
+}
+
+.obligation-hero p {
+  max-width: 650px;
+  margin: 0;
+  color: #687b92;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.obligation-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: #e8f8f0;
+  color: #15945c;
+}
+
+.obligation-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.obligation-metric-card {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 20px;
+  border: 1px solid var(--lex-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.obligation-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.obligation-metric-icon.blue {
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.obligation-metric-icon.orange {
+  background: #fff4e5;
+  color: #d88724;
+}
+
+.obligation-metric-icon.purple {
+  background: #f1edff;
+  color: #7952d8;
+}
+
+.obligation-metric-icon.green {
+  background: #e8f8f0;
+  color: #15945c;
+}
+
+.obligation-metric-card > span {
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.obligation-metric-card > strong {
+  color: #172b46;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.obligation-metric-card > small {
+  color: #8a9aaf;
+  font-size: 10px;
+}
+
+.obligation-progress-panel,
+.obligation-records-panel {
+  padding: 23px;
+  border: 1px solid var(--lex-border);
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.obligation-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  color: #6480a1;
+}
+
+.obligation-panel-heading h3 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 18px;
+}
+
+.obligation-panel-heading p {
+  margin: 7px 0 0;
+  color: #8291a5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.obligation-progress-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.obligation-progress-value strong {
+  color: #172b46;
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+
+.obligation-progress-value span {
+  color: #8291a5;
+  font-size: 12px;
+}
+
+.obligation-progress-track {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf1f6;
+}
+
+.obligation-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #15945c, #49bd8a);
+  transition: width 0.35s ease;
+}
+
+.obligation-progress-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.obligation-disclaimer {
+  margin: 16px 0 0;
+  color: #8795a8;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.obligation-attention-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.obligation-attention-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--lex-border);
+  border-radius: 15px;
+  background: #ffffff;
+}
+
+.obligation-attention-card > div {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+
+.obligation-attention-card span {
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.obligation-attention-card strong {
+  color: #172b46;
+  font-size: 25px;
+}
+
+.obligation-attention-card.overdue > svg {
+  color: #dc5050;
+}
+
+.obligation-attention-card.review > svg {
+  color: #d88724;
+}
+
+.obligation-attention-card.governance > svg {
+  color: #7952d8;
+}
+
+@media (max-width: 1000px) {
+  .obligation-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .obligation-hero {
+    padding: 22px;
+  }
+
+  .obligation-hero-icon {
+    display: none;
+  }
+
+  .obligation-attention-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .obligation-progress-panel,
+  .obligation-records-panel {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 460px) {
+  .obligation-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Deadline Intelligence Workspace */
+
+.deadline-workspace {
+  display: grid;
+  gap: 22px;
+}
+
+.deadline-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border: 1px solid var(--lex-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff, #f1f6ff);
+}
+
+.deadline-hero h2 {
+  margin: 9px 0;
+  color: #172b46;
+  font-size: 27px;
+  letter-spacing: -0.7px;
+}
+
+.deadline-hero p {
+  max-width: 650px;
+  margin: 0;
+  color: #687b92;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.deadline-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.deadline-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.deadline-metric-card {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 20px;
+  border: 1px solid var(--lex-border);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.deadline-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.deadline-metric-icon.red {
+  background: #fff0f0;
+  color: #dc5050;
+}
+
+.deadline-metric-icon.orange {
+  background: #fff4e5;
+  color: #d88724;
+}
+
+.deadline-metric-icon.blue {
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.deadline-metric-icon.gray {
+  background: #edf1f6;
+  color: #64748b;
+}
+
+.deadline-metric-card > span {
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.deadline-metric-card > strong {
+  color: #172b46;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.deadline-metric-card > small {
+  color: #8a9aaf;
+  font-size: 10px;
+}
+
+.deadline-overview-panel,
+.deadline-timeline-panel,
+.deadline-source-panel {
+  padding: 23px;
+  border: 1px solid var(--lex-border);
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.deadline-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  color: #6480a1;
+}
+
+.deadline-panel-heading h3 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 18px;
+}
+
+.deadline-panel-heading p {
+  margin: 7px 0 0;
+  color: #8291a5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.deadline-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.deadline-overview-grid > div {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f6f8fc;
+}
+
+.deadline-overview-grid span {
+  color: #8492a6;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.deadline-overview-grid strong {
+  color: #253b57;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.deadline-disclaimer {
+  margin: 16px 0 0;
+  color: #8795a8;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.deadline-timeline-list {
+  display: grid;
+  gap: 16px;
+}
+
+.deadline-record-card {
+  padding: 20px;
+  border: 1px solid #e7edf5;
+  border-radius: 15px;
+  background: #fbfcfe;
+}
+
+.deadline-record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.deadline-record-header h4 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.deadline-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #edf1f6;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.deadline-status.overdue {
+  background: #fff0f0;
+  color: #cf4444;
+}
+
+.deadline-status.due-today {
+  background: #fff4e5;
+  color: #c27a1e;
+}
+
+.deadline-status.upcoming {
+  background: #eaf2ff;
+  color: #2563eb;
+}
+
+.deadline-status.scheduled {
+  background: #e8f8f0;
+  color: #168456;
+}
+
+
+.deadline-status.date-unavailable {
+  background: #263951 !important;
+  color: #d7e5f8 !important;
+  border: 1px solid #405a78 !important;
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+
+.deadline-record-description {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 17px;
+}
+
+.deadline-record-description > span,
+.deadline-evidence-block > strong {
+  color: #718198;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.deadline-record-description p {
+  margin: 0;
+  color: #344963;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.deadline-record-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.deadline-record-details > div,
+.deadline-renewal-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px;
+  border-radius: 10px;
+  background: #f1f5fa;
+}
+
+.deadline-record-details span,
+.deadline-renewal-grid span {
+  color: #8492a6;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.deadline-record-details strong,
+.deadline-renewal-grid strong {
+  color: #344963;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.deadline-evidence-block {
+  display: grid;
+  gap: 11px;
+  margin-top: 18px;
+}
+
+.deadline-evidence-block > p {
+  margin: 0;
+  color: #8291a5;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.deadline-evidence-block pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 13px;
+  overflow-x: auto;
+  border: 1px solid #e7edf5;
+  border-radius: 10px;
+  background: #f6f8fc;
+  color: #425873;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deadline-renewal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.deadline-record-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #e7edf5;
+  color: #8291a5;
+  font-size: 10px;
+}
+
+@media (max-width: 1000px) {
+  .deadline-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .deadline-record-details,
+  .deadline-renewal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .deadline-hero {
+    padding: 22px;
+  }
+
+  .deadline-hero-icon {
+    display: none;
+  }
+
+  .deadline-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deadline-overview-panel,
+  .deadline-timeline-panel,
+  .deadline-source-panel {
+    padding: 17px;
+  }
+
+  .deadline-record-card {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 460px) {
+  .deadline-metrics-grid,
+  .deadline-record-details,
+  .deadline-renewal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deadline-record-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Human Review Workspace */
+
+.human-review-workspace {
+  display: grid;
+  gap: 22px;
+}
+
+.human-review-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  border: 1px solid var(--lex-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff, #f4f1ff);
+}
+
+.human-review-hero h2 {
+  margin: 9px 0;
+  color: #172b46;
+  font-size: 27px;
+  letter-spacing: -0.7px;
+}
+
+.human-review-hero p {
+  max-width: 650px;
+  margin: 0;
+  color: #687b92;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.human-review-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: #f0ebff;
+  color: #7952d8;
+}
+
+.human-review-status-panel,
+.human-review-comments-panel,
+.human-review-decision-panel,
+.human-review-report-section {
+  padding: 23px;
+  border: 1px solid var(--lex-border);
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.human-review-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  color: #6480a1;
+}
+
+.human-review-panel-heading h3 {
+  margin: 7px 0 0;
+  color: #1b304b;
+  font-size: 18px;
+}
+
+.human-review-panel-heading p {
+  margin: 7px 0 0;
+  color: #8291a5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.human-review-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.human-review-status-grid > article {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f6f8fc;
+}
+
+.human-review-status-grid span {
+  color: #8492a6;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.human-review-status-grid strong {
+  color: #253b57;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.human-review-decision-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 17px;
+  padding: 17px;
+  border: 1px solid #e7edf5;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.human-review-status-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.human-review-status-dot.pending {
+  background: #e6a23c;
+  box-shadow: 0 0 0 4px #fff4e5;
+}
+
+.human-review-status-dot.completed {
+  background: #15945c;
+  box-shadow: 0 0 0 4px #e8f8f0;
+}
+
+.human-review-status-dot.neutral {
+  background: #8492a6;
+  box-shadow: 0 0 0 4px #edf1f6;
+}
+
+.human-review-decision-banner strong {
+  color: #253b57;
+  font-size: 12px;
+}
+
+.human-review-decision-banner p {
+  margin: 5px 0 0;
+  color: #8291a5;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.human-review-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.human-review-detail-card {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--lex-border);
+  border-radius: 15px;
+  background: #ffffff;
+}
+
+.human-review-detail-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f0ebff;
+  color: #7952d8;
+}
+
+.human-review-detail-card > span {
+  color: #718198;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.human-review-detail-card > strong {
+  color: #253b57;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.human-review-detail-card > small {
+  color: #8a9aaf;
+  font-size: 10px;
+}
+
+.human-review-comment-content {
+  padding: 17px;
+  border-radius: 12px;
+  background: #f6f8fc;
+}
+
+.human-review-comment-content p {
+  margin: 0;
+  color: #425873;
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.human-review-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 19px;
+  padding: 15px;
+  border: 1px solid #f4e3c4;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #c27a1e;
+}
+
+.human-review-warning svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.human-review-warning p {
+  margin: 0;
+  color: #82643a;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.human-review-decision-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.human-review-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--lex-border);
+  border-radius: 13px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.human-review-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(26, 45, 75, 0.08);
+}
+
+.human-review-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.human-review-action > svg {
+  flex-shrink: 0;
+}
+
+.human-review-action > span {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.human-review-action strong {
+  font-size: 12px;
+}
+
+.human-review-action small {
+  color: #8291a5;
+  font-size: 10px;
+}
+
+.human-review-action.approve {
+  background: #f2fbf6;
+  border-color: #d8f0e2;
+  color: #168456;
+}
+
+.human-review-action.reject {
+  background: #fff5f5;
+  border-color: #f5dddd;
+  color: #cf4444;
+}
+
+.human-review-action.changes {
+  background: #fffaf0;
+  border-color: #f4e7cb;
+  color: #b67b25;
+}
+
+.human-review-loading {
+  margin: 15px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .human-review-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .human-review-decision-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .human-review-hero {
+    padding: 22px;
+  }
+
+  .human-review-hero-icon {
+    display: none;
+  }
+
+  .human-review-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .human-review-status-panel,
+  .human-review-comments-panel,
+  .human-review-decision-panel,
+  .human-review-report-section {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 460px) {
+  .human-review-status-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   LEXORA SENTINEL AI — DARK WORKSPACE FIX
+========================================= */
+
+/* Main workspace hero cards */
+.analysis-hero,
+.risk-hero,
+.obligation-hero,
+.human-review-hero {
+  background: linear-gradient(135deg, #14243a, #102033) !important;
+  border: 1px solid #263d57 !important;
+  color: #e7f0fb !important;
+}
+
+.analysis-hero h2,
+.risk-hero h2,
+.obligation-hero h2,
+.human-review-hero h2 {
+  color: #f1f6ff !important;
+}
+
+.analysis-hero p,
+.risk-hero p,
+.obligation-hero p,
+.human-review-hero p {
+  color: #a9bad0 !important;
+}
+
+/* Human review main panels */
+.human-review-status-panel,
+.human-review-comments-panel,
+.human-review-decision-panel,
+.human-review-report-section {
+  background: #111e30 !important;
+  border-color: #293e57 !important;
+  color: #e5edf8 !important;
+}
+
+/* Human review headings and text */
+.human-review-panel-heading h3,
+.human-review-panel-heading p,
+.human-review-status-grid strong,
+.human-review-detail-card > strong,
+.human-review-detail-card > span,
+.human-review-detail-card > small {
+  color: #dce8f7 !important;
+}
+
+/* Human review information cards */
+.human-review-status-grid > article,
+.human-review-detail-card {
+  background: #17283d !important;
+  border: 1px solid #2a405a !important;
+}
+
+/* Reviewer comments */
+.human-review-comment-content {
+  background: #192b41 !important;
+}
+
+.human-review-comment-content p {
+  color: #c4d3e6 !important;
+}
+
+/* Status banner */
+.human-review-decision-banner {
+  background: #192b41 !important;
+  border: 1px solid #304761 !important;
+}
+
+.human-review-decision-banner strong,
+.human-review-decision-banner p {
+  color: #d4e1f1 !important;
+}
+
+/* Keep decision buttons visually distinct */
+.human-review-action.approve {
+  background: #12372f !important;
+  border-color: #23664e !important;
+  color: #7de0b5 !important;
+}
+
+.human-review-action.reject {
+  background: #3b2029 !important;
+  border-color: #75404b !important;
+  color: #ffaaaa !important;
+}
+
+.human-review-action.changes {
+  background: #3b3020 !important;
+  border-color: #70552f !important;
+  color: #f3c77f !important;
+}
+
+.human-review-action small {
+  color: #b8c7d9 !important;
+}
+
+/* =========================================
+   LEXORA — ALL INTELLIGENCE WORKSPACES
+   Consistent Premium Dark Theme
+========================================= */
+
+/* Workspace hero cards */
+.analysis-hero,
+.risk-hero,
+.obligation-hero,
+.deadline-hero {
+  background: linear-gradient(135deg, #14243a, #102033) !important;
+  border: 1px solid #293e57 !important;
+  color: #e7f0fb !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+/* Hero headings */
+.analysis-hero h2,
+.risk-hero h2,
+.obligation-hero h2,
+.deadline-hero h2,
+.analysis-hero h3,
+.risk-hero h3,
+.obligation-hero h3,
+.deadline-hero h3 {
+  color: #f1f6ff !important;
+}
+
+/* Hero descriptions */
+.analysis-hero p,
+.risk-hero p,
+.obligation-hero p,
+.deadline-hero p {
+  color: #a9bad0 !important;
+}
+
+/* Dark cards and panels inside workspaces */
+.analysis-workspace [class*="card"],
+.analysis-workspace [class*="panel"],
+.analysis-workspace [class*="overview"],
+.risk-workspace [class*="card"],
+.risk-workspace [class*="panel"],
+.risk-workspace [class*="overview"],
+.obligation-workspace [class*="card"],
+.obligation-workspace [class*="panel"],
+.obligation-workspace [class*="overview"],
+.deadline-workspace [class*="card"],
+.deadline-workspace [class*="panel"],
+.deadline-workspace [class*="overview"] {
+  background-color: #14243a !important;
+  border-color: #293e57 !important;
+  color: #e1ebf8 !important;
+}
+
+/* Headings inside workspace cards */
+.analysis-workspace [class*="card"] h3,
+.analysis-workspace [class*="panel"] h3,
+.risk-workspace [class*="card"] h3,
+.risk-workspace [class*="panel"] h3,
+.obligation-workspace [class*="card"] h3,
+.obligation-workspace [class*="panel"] h3,
+.deadline-workspace [class*="card"] h3,
+.deadline-workspace [class*="panel"] h3 {
+  color: #edf4ff !important;
+}
+
+/* Text inside workspace cards */
+.analysis-workspace [class*="card"] p,
+.analysis-workspace [class*="panel"] p,
+.risk-workspace [class*="card"] p,
+.risk-workspace [class*="panel"] p,
+.obligation-workspace [class*="card"] p,
+.obligation-workspace [class*="panel"] p,
+.deadline-workspace [class*="card"] p,
+.deadline-workspace [class*="panel"] p {
+  color: #a9bad0 !important;
+}
+
+/* Inner information blocks */
+.analysis-workspace [class*="item"],
+.risk-workspace [class*="item"],
+.obligation-workspace [class*="item"],
+.deadline-workspace [class*="item"] {
+  color: #dce8f7;
+}
+
+/* Metric values */
+.analysis-workspace [class*="value"],
+.risk-workspace [class*="value"],
+.obligation-workspace [class*="value"],
+.deadline-workspace [class*="value"] {
+  color: #f1f6ff !important;
+}
+
+/* Labels and section descriptions */
+.analysis-workspace .section-kicker,
+.risk-workspace .section-kicker,
+.obligation-workspace .section-kicker,
+.deadline-workspace .section-kicker {
+  color: #77b8ed !important;
+}
+
+/* =========================================
+   FIX: DARK THEME TEXT VISIBILITY
+========================================= */
+
+/* Main headings */
+.analysis-workspace h1,
+.analysis-workspace h2,
+.analysis-workspace h3,
+.analysis-workspace h4,
+.risk-workspace h1,
+.risk-workspace h2,
+.risk-workspace h3,
+.risk-workspace h4,
+.obligation-workspace h1,
+.obligation-workspace h2,
+.obligation-workspace h3,
+.obligation-workspace h4,
+.deadline-workspace h1,
+.deadline-workspace h2,
+.deadline-workspace h3,
+.deadline-workspace h4 {
+  color: #f1f6ff !important;
+}
+
+/* Obligation and deadline record titles */
+.obligation-workspace [class*="title"],
+.obligation-workspace [class*="heading"],
+.deadline-workspace [class*="title"],
+.deadline-workspace [class*="heading"] {
+  color: #f1f6ff !important;
+}
+
+/* All metric numbers and important values */
+.analysis-workspace strong,
+.risk-workspace strong,
+.obligation-workspace strong,
+.deadline-workspace strong {
+  color: #eaf3ff !important;
+}
+
+/* Card labels */
+.analysis-workspace label,
+.risk-workspace label,
+.obligation-workspace label,
+.deadline-workspace label {
+  color: #9bb5d3 !important;
+}
+
+/* Ensure paragraphs remain readable */
+.analysis-workspace p,
+.risk-workspace p,
+.obligation-workspace p,
+.deadline-workspace p {
+  color: #b7c8dc !important;
+}
+
+/* Keep small section labels visible */
+.analysis-workspace small,
+.risk-workspace small,
+.obligation-workspace small,
+.deadline-workspace small {
+  color: #9bb5d3 !important;
+}
+
+/* FIX WHITE CARD TEXT CONTRAST */
+
+/* Risk Intelligence - white status cards */
+.risk-status-grid > div {
+  color: #17304f !important;
+}
+
+.risk-status-grid > div span {
+  color: #647b98 !important;
+}
+
+.risk-status-grid > div strong {
+  color: #17304f !important;
+}
+
+/* Deadline Intelligence - white overview cards */
+.deadline-overview-grid > div {
+  color: #17304f !important;
+}
+
+.deadline-overview-grid > div span {
+  color: #647b98 !important;
+}
+
+.deadline-overview-grid > div strong {
+  color: #17304f !important;
+}
+
+/* Preserve readable headings in all four workspaces */
+.analysis-workspace h1,
+.analysis-workspace h2,
+.analysis-workspace h3,
+.risk-workspace h1,
+.risk-workspace h2,
+.risk-workspace h3,
+.obligation-workspace h1,
+.obligation-workspace h2,
+.obligation-workspace h3,
+.deadline-workspace h1,
+.deadline-workspace h2,
+.deadline-workspace h3 {
+  color: #f1f6ff !important;
+}
+/* =========================================
+   LEXORA - INTELLIGENCE CONTENT VISIBILITY
+   Applies to all four intelligence workspaces
+========================================= */
+
+/* Result list containers */
+.analysis-workspace .result-list,
+.risk-workspace .result-list,
+.obligation-workspace .result-list,
+.deadline-workspace .result-list {
+  background: #14243a !important;
+  color: #eaf2ff !important;
+  border: 1px solid #304762 !important;
+  border-radius: 16px;
+  padding: 22px !important;
+}
+
+/* Result list headings */
+.analysis-workspace .result-list h3,
+.risk-workspace .result-list h3,
+.obligation-workspace .result-list h3,
+.deadline-workspace .result-list h3 {
+  color: #ffffff !important;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+/* Individual intelligence records */
+.analysis-workspace .intelligence-card,
+.risk-workspace .intelligence-card,
+.obligation-workspace .intelligence-card,
+.deadline-workspace .intelligence-card {
+  background: #0d1b2d !important;
+  color: #eaf2ff !important;
+  border: 1px solid #354c67 !important;
+}
+
+/* Record titles */
+.analysis-workspace .intelligence-card h4,
+.risk-workspace .intelligence-card h4,
+.obligation-workspace .intelligence-card h4,
+.deadline-workspace .intelligence-card h4 {
+  color: #ffffff !important;
+}
+
+/* Field labels */
+.analysis-workspace .intelligence-field span,
+.analysis-workspace .intelligence-description span,
+.risk-workspace .intelligence-field span,
+.risk-workspace .intelligence-description span,
+.obligation-workspace .intelligence-field span,
+.obligation-workspace .intelligence-description span,
+.deadline-workspace .intelligence-field span,
+.deadline-workspace .intelligence-description span {
+  color: #91b9e4 !important;
+}
+
+/* Important field values */
+.analysis-workspace .intelligence-field strong,
+.risk-workspace .intelligence-field strong,
+.obligation-workspace .intelligence-field strong,
+.deadline-workspace .intelligence-field strong {
+  color: #ffffff !important;
+}
+
+/* Contract text and explanations */
+.analysis-workspace .intelligence-description p,
+.risk-workspace .intelligence-description p,
+.obligation-workspace .intelligence-description p,
+.deadline-workspace .intelligence-description p {
+  color: #d1deee !important;
+}
+
+/* Record footer information */
+.analysis-workspace .intelligence-card-footer span,
+.risk-workspace .intelligence-card-footer span,
+.obligation-workspace .intelligence-card-footer span,
+.deadline-workspace .intelligence-card-footer span {
+  color: #a9bfd9 !important;
+}
+
+/* Empty result messages */
+.analysis-workspace .muted-note,
+.risk-workspace .muted-note,
+.obligation-workspace .muted-note,
+.deadline-workspace .muted-note {
+  color: #b8cce3 !important;
+}
+
+
+/* =========================================
+   LEXORA SENTINEL AI - GLOBAL DARK WORKSPACE
+   Remove unwanted white content backgrounds
+========================================= */
+
+/* Main workspace cards */
+.analysis-stat-card,
+.analysis-status-panel,
+.analysis-results-section,
+.risk-metric-card,
+.risk-distribution-panel,
+.risk-findings-panel,
+.obligation-metric-card,
+.obligation-progress-panel,
+.obligation-records-panel,
+.obligation-attention-card,
+.deadline-metric-card,
+.deadline-timeline-panel,
+.deadline-source-panel,
+.deadline-overview-panel,
+.deadline-record-card,
+.human-review-status-panel,
+.human-review-decision-panel,
+.human-review-report-section,
+.human-review-detail-card,
+.human-review-action {
+  background: #14243a !important;
+  color: #e7eefb !important;
+  border-color: #2a405c !important;
+}
+
+/* Inner information boxes */
+.analysis-status-content > div,
+.risk-status-grid > div,
+.obligation-overview-grid > div,
+.deadline-overview-grid > div,
+.deadline-record-details > div,
+.deadline-renewal-grid > div,
+.human-review-status-grid > div,
+.human-review-comment-content,
+.human-review-pending,
+.deadline-record-details pre,
+.deadline-renewal-grid pre {
+  background: #1b304a !important;
+  color: #e7eefb !important;
+  border-color: #344d6b !important;
+}
+
+/* Contract analysis and extracted records */
+.analysis-results-section .intelligence-card,
+.analysis-results-section .intelligence-item,
+.analysis-results-section .result-card,
+.analysis-results-section article {
+  background: #14243a !important;
+  color: #e7eefb !important;
+  border-color: #344d6b !important;
+}
+
+/* Keep headings clearly visible */
+.analysis-status-panel h2,
+.analysis-status-panel h3,
+.analysis-results-section h2,
+.analysis-results-section h3,
+.risk-distribution-panel h2,
+.risk-distribution-panel h3,
+.risk-findings-panel h2,
+.risk-findings-panel h3,
+.obligation-progress-panel h2,
+.obligation-progress-panel h3,
+.obligation-records-panel h2,
+.obligation-records-panel h3,
+.deadline-overview-panel h2,
+.deadline-overview-panel h3,
+.deadline-timeline-panel h2,
+.deadline-timeline-panel h3,
+.human-review-status-panel h2,
+.human-review-status-panel h3,
+.human-review-decision-panel h2,
+.human-review-decision-panel h3 {
+  color: #f1f6ff !important;
+}
+
+/* Main information values */
+.analysis-status-content strong,
+.risk-status-grid strong,
+.obligation-overview-grid strong,
+.deadline-overview-grid strong,
+.deadline-record-details strong,
+.deadline-renewal-grid strong,
+.human-review-status-grid strong,
+.human-review-detail-card strong {
+  color: #f1f6ff !important;
+}
+
+/* Labels and descriptions */
+.analysis-status-content span,
+.risk-status-grid span,
+.obligation-overview-grid span,
+.deadline-overview-grid span,
+.deadline-record-details span,
+.deadline-renewal-grid span,
+.human-review-status-grid span,
+.human-review-detail-card > span {
+  color: #a9bfdc !important;
+}
+
+/* Paragraphs and supporting information */
+.analysis-status-panel p,
+.analysis-results-section p,
+.risk-distribution-panel p,
+.risk-findings-panel p,
+.obligation-progress-panel p,
+.obligation-records-panel p,
+.deadline-overview-panel p,
+.deadline-timeline-panel p,
+.human-review-status-panel p,
+.human-review-decision-panel p {
+  color: #c0d0e5;
+}
+
+/* Deadline records */
+.deadline-record-card {
+  background: #14243a !important;
+  border-color: #344d6b !important;
+}
+
+.deadline-record-details > div,
+.deadline-renewal-grid > div {
+  background: #1b304a !important;
+}
+
+/* Reviewer comments */
+.human-review-comment-content {
+  background: #1b304a !important;
+  color: #e7eefb !important;
+}
+
+/* Preserve colored icons and action states */
+.analysis-stat-icon,
+.risk-metric-icon,
+.obligation-metric-icon,
+.deadline-metric-icon,
+.human-review-detail-icon {
+  color: inherit;
+}
+
+/* Improve contrast for text inside dark cards */
+.analysis-stat-card > span,
+.risk-metric-card > span,
+.obligation-metric-card > span,
+.deadline-metric-card > span {
+  color: #b8cbe4 !important;
+}
+
+.analysis-stat-card > strong,
+.risk-metric-card > strong,
+.obligation-metric-card > strong,
+.deadline-metric-card > strong {
+  color: #f5f8ff !important;
+}
+
+/* Preserve the dedicated print stylesheet */
+@media print {
+  .analysis-stat-card,
+  .analysis-status-panel,
+  .analysis-results-section,
+  .risk-metric-card,
+  .risk-distribution-panel,
+  .risk-findings-panel,
+  .obligation-metric-card,
+  .obligation-progress-panel,
+  .obligation-records-panel,
+  .deadline-metric-card,
+  .deadline-timeline-panel,
+  .deadline-source-panel,
+  .human-review-status-panel,
+  .human-review-decision-panel {
+    background: white !important;
+    color: #111827 !important;
+  }
+}
+
+/* Human Review - Warning banner contrast fix */
+
+.human-review-warning {
+  background: #302719 !important;
+  border: 1px solid #8a5a20 !important;
+  border-radius: 13px !important;
+  color: #ffe0a3 !important;
+}
+
+.human-review-warning p {
+  color: #ffe0a3 !important;
+  opacity: 1 !important;
+}
+
+.human-review-warning svg {
+  color: #ffad42 !important;
+  flex-shrink: 0;
+}
+
+/* Deadline Intelligence - JSON evidence dark theme */
+
+.deadline-record-card pre,
+.deadline-record-card pre code,
+.deadline-record-card code {
+  background: #0b1728 !important;
+  color: #d9e8ff !important;
+  border-color: #344d6b !important;
+}
+
+.deadline-record-card pre {
+  padding: 16px !important;
+  border: 1px solid #344d6b !important;
+  border-radius: 12px !important;
+  overflow-x: auto !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+/* Keep JSON readable */
+.deadline-record-card pre code {
+  color: #a9d5ff !important;
+}

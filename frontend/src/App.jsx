@@ -4,18 +4,22 @@ import {
   ShieldCheck, LayoutDashboard, FileText, AlertTriangle,
   ClipboardList, Clock, Settings, Search, Bell, Upload,
   ChevronRight, Menu, X, Sparkles, Activity, Scale,
-  CheckCircle2, Lock, ArrowUpRight, FileSearch
+  CheckCircle2, Lock, ArrowUpRight, FileSearch, CalendarDays
 } from 'lucide-react'
 import './App.css'
 
+
 const navigation = [
-  { label: 'Overview', icon: LayoutDashboard },
-  { label: 'Contract Analysis', icon: FileSearch },
-  { label: 'Risk Intelligence', icon: AlertTriangle },
-  { label: 'Obligation Management', icon: ClipboardList },
-  { label: 'Deadline Intelligence', icon: Clock },
-  { label: 'Human Review', icon: Scale },
+  { label: 'Overview', icon: LayoutDashboard, group: 'WORKSPACE' },
+  { label: 'Contract Analysis', icon: FileSearch, group: 'WORKSPACE' },
+  { label: 'Risk Intelligence', icon: AlertTriangle, group: 'INTELLIGENCE' },
+  { label: 'Obligation Management', icon: ClipboardList, group: 'INTELLIGENCE' },
+  { label: 'Deadline Intelligence', icon: Clock, group: 'INTELLIGENCE' },
+  { label: 'Human Review', icon: Scale, group: 'GOVERNANCE' },
+  { label: 'Reports', icon: FileText, group: 'GOVERNANCE' },
+  { label: 'Settings', icon: Settings, group: 'SYSTEM' },
 ]
+
 
 function formatValue(value) {
   if (value === null || value === undefined || value === '') {
@@ -1087,25 +1091,35 @@ async function startAnalysis(event) {
             <X size={20} />
           </button>
         </div>
-
-        <div className="workspace-label">WORKSPACE</div>
+        
         <nav className="navigation">
-          {navigation.map(item => {
+          {navigation.map((item, index) => {
             const Icon = item.icon
+            const showGroup =
+              index === 0 ||
+              navigation[index - 1].group !== item.group
+
             return (
-              <button
-                key={item.label}
-                className={`nav-item ${active === item.label ? 'active' : ''}`}
-                onClick={() => {
-                  setActive(item.label)
-                  setSidebarOpen(false)
-                  setError('')
-                }}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-                {active === item.label && <ChevronRight size={16} />}
-              </button>
+              <div className="nav-group" key={item.label}>
+                {showGroup && (
+                  <div className="nav-group-label">
+                    {item.group}
+                  </div>
+                )}
+
+                <button
+                  className={`nav-item ${active === item.label ? 'active' : ''}`}
+                  onClick={() => {
+                    setActive(item.label)
+                    setSidebarOpen(false)
+                    setError('')
+                  }}
+                >
+                  <Icon size={19} />
+                  <span>{item.label}</span>
+                  {active === item.label && <ChevronRight size={16} />}
+                </button>
+              </div>
             )
           })}
         </nav>
@@ -1118,9 +1132,6 @@ async function startAnalysis(event) {
               <span>Reviewer authentication required</span>
             </div>
           </div>
-          <button className="nav-item settings-item" onClick={() => setActive('Settings')}>
-            <Settings size={19} /><span>Settings</span>
-          </button>
           <div className="version">LEXORA SENTINEL AI · v1.0</div>
         </div>
       </aside>
@@ -1152,33 +1163,126 @@ async function startAnalysis(event) {
 
           {active === 'Overview' && (
             <>
-              <section className="welcome-section">
-                <div>
-                  <div className="eyebrow"><Sparkles size={15} /> EVIDENCE-FIRST ENTERPRISE INTELLIGENCE</div>
-                  <h2>Contract intelligence,<br /><span>with confidence.</span></h2>
-                  <p>Analyze contracts, identify risks, track obligations and support accountable human decisions.</p>
-                </div>
-                <div className="welcome-graphic"><ShieldCheck size={100} strokeWidth={1} /></div>
-              </section>
+              
+<section className="welcome-section">
+  <div className="welcome-content">
+    <div className="eyebrow">
+      <Sparkles size={15} />
+      EVIDENCE-FIRST ENTERPRISE INTELLIGENCE
+    </div>
 
-              <section className="metrics-grid">
-                {[
-                  { title: 'Contract Reviews', value: '—', note: 'Live backend data pending', icon: FileText, color: 'blue' },
-                  { title: 'High Risk Findings', value: '—', note: 'Awaiting analysis', icon: AlertTriangle, color: 'orange' },
-                  { title: 'Total Obligations', value: '—', note: 'Awaiting analysis', icon: ClipboardList, color: 'purple' },
-                  { title: 'Upcoming Deadlines', value: '—', note: 'Awaiting analysis', icon: Clock, color: 'green' },
-                ].map(metric => {
-                  const Icon = metric.icon
-                  return (
-                    <div className="metric-card" key={metric.title}>
-                      <div className={`metric-icon ${metric.color}`}><Icon size={21} /></div>
-                      <span className="metric-title">{metric.title}</span>
-                      <strong className="metric-value">{metric.value}</strong>
-                      <span className="metric-note">{metric.note}</span>
-                    </div>
-                  )
-                })}
-              </section>
+    <h2>
+      Intelligent contract
+      <br />
+      <span>decisions start here.</span>
+    </h2>
+
+    <p>
+      Transform complex contracts into structured intelligence.
+      Identify potential risks, extract obligations, monitor deadlines
+      and keep every important decision under human control.
+    </p>
+
+    <div className="welcome-status">
+      <span className={`status-dot ${review ? 'review-active' : ''}`} />
+
+      <div>
+        <strong>
+          {review ? 'Review session available' : 'Workspace ready'}
+        </strong>
+
+        <span>
+          {review
+            ? `Workflow: ${review.workflow_status || 'Status not available'}`
+            : 'Upload a contract PDF to begin your analysis'}
+        </span>
+      </div>
+    </div>
+
+    <div className="welcome-highlights">
+      <span><ShieldCheck size={15} /> Evidence-based</span>
+      <span><Activity size={15} /> AI-powered analysis</span>
+      <span><Lock size={15} /> Human-controlled</span>
+    </div>
+  </div>
+
+  <div className="welcome-graphic">
+    <div className="welcome-graphic-ring">
+      <div className="welcome-graphic-inner">
+        <ShieldCheck size={76} strokeWidth={1.2} />
+      </div>
+    </div>
+
+    <span className="graphic-label">LEXORA SENTINEL AI</span>
+    <span className="graphic-subtitle">CONTRACT INTELLIGENCE PLATFORM</span>
+  </div>
+</section>
+
+              
+<section className="metrics-grid">
+  {[
+    {
+      title: 'Contract Reviews',
+      value: review ? 1 : 0,
+      note: review ? 'Current contract loaded' : 'No contract loaded',
+      icon: FileText,
+      color: 'blue',
+    },
+    {
+      title: 'High Risk Findings',
+      value: review?.deviation_results?.filter(
+        item =>
+          String(item.risk_assessment?.risk_level || '').toLowerCase() === 'high'
+      ).length ?? 0,
+      note: review ? 'From current contract analysis' : 'Awaiting analysis',
+      icon: AlertTriangle,
+      color: 'orange',
+    },
+    {
+      title: 'Total Obligations',
+      value: review?.obligations?.length ?? 0,
+      note: review ? 'Extracted from current contract' : 'Awaiting analysis',
+      icon: ClipboardList,
+      color: 'purple',
+    },
+    {
+      title: 'Upcoming Deadlines',
+      value: review?.obligations?.filter(item => {
+        if (!item.due_date) return false
+
+        const dueDate = new Date(item.due_date)
+
+        if (Number.isNaN(dueDate.getTime())) return false
+
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        dueDate.setHours(0, 0, 0, 0)
+
+        return dueDate >= today
+      }).length ?? 0,
+      note: review ? 'Future-dated obligation deadlines' : 'Awaiting analysis',
+      icon: Clock,
+      color: 'green',
+    },
+  ].map(metric => {
+    const Icon = metric.icon
+
+    return (
+      <div className="metric-card" key={metric.title}>
+        <div className={`metric-icon ${metric.color}`}>
+          <Icon size={21} />
+        </div>
+
+        <span className="metric-title">{metric.title}</span>
+
+        <strong className="metric-value">{metric.value}</strong>
+
+        <span className="metric-note">{metric.note}</span>
+      </div>
+    )
+  })}
+</section>
+
 
               <section className="content-grid">
                 <div className="panel upload-panel">
@@ -1256,9 +1360,164 @@ async function startAnalysis(event) {
               </section>
             </>
           )}
+          {/* Reports Workspace */}
+        {active === 'Reports' && (
+          <section className="workspace-page">
+            <div className="workspace-page-header">
+              <div>
+                <span className="section-kicker">DOCUMENT CENTER</span>
+                <h2>Review Reports</h2>
+                <p>
+                  Access backend-generated contract review reports and
+                  their recorded human decisions.
+                </p>
+              </div>
+              <div className="heading-icon">
+                <FileText size={24} />
+              </div>
+            </div>
+
+            {review?.final_report &&
+            Object.keys(review.final_report).length > 0 ? (
+              <>
+                <div className="report-availability-card">
+                  <CheckCircle2 size={22} />
+                  <div>
+                    <strong>Final review report available</strong>
+                    <p>
+                      Matter: {review.final_report.matter_id || 'Not available'}
+                      {' · '}
+                      Contract: {review.final_report.contract_id || 'Not available'}
+                    </p>
+                  </div>
+                </div>
+
+                <FinalReport report={review.final_report} />
+              </>
+            ) : (
+              <div className="workspace-empty-state">
+                <FileSearch size={38} />
+                <h3>No final report available</h3>
+                <p>
+                  Load a review that has an existing backend-generated
+                  final report to access it here.
+                </p>
+                <button
+                  className="primary-button"
+                  onClick={() => setActive('Overview')}
+                >
+                  Go to Contract Workspace
+                  <ArrowUpRight size={17} />
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Settings Workspace */}
+        {active === 'Settings' && (
+          <section className="workspace-page">
+            <div className="workspace-page-header">
+              <div>
+                <span className="section-kicker">SYSTEM CONFIGURATION</span>
+                <h2>Workspace Settings</h2>
+                <p>
+                  View your current application and reviewer connection
+                  configuration.
+                </p>
+              </div>
+              <div className="heading-icon">
+                <Settings size={24} />
+              </div>
+            </div>
+
+            <div className="settings-grid">
+              <article className="settings-card">
+                <div className="settings-card-icon">
+                  <ShieldCheck size={21} />
+                </div>
+                <div>
+                  <span>APPLICATION</span>
+                  <h3>Lexora Sentinel AI</h3>
+                  <p>Evidence-first contract intelligence platform</p>
+                </div>
+                <span className="settings-status">ACTIVE</span>
+              </article>
+
+              <article className="settings-card">
+                <div className="settings-card-icon">
+                  <Activity size={21} />
+                </div>
+                <div>
+                  <span>BACKEND API</span>
+                  <h3>API Configuration</h3>
+                  <p className="settings-value">{API}</p>
+                </div>
+                <span className="settings-status">CONFIGURED</span>
+              </article>
+
+              <article className="settings-card">
+                <div className="settings-card-icon">
+                  <Lock size={21} />
+                </div>
+                <div>
+                  <span>REVIEWER AUTHENTICATION</span>
+                  <h3>
+                    {apiToken.trim()
+                      ? 'Reviewer token provided'
+                      : 'Reviewer token required'}
+                  </h3>
+                  <p>
+                    {apiToken.trim()
+                      ? 'A token is available in this browser session.'
+                      : 'Enter your reviewer token in the contract workspace.'}
+                  </p>
+                </div>
+                <span className={
+                  apiToken.trim() ? 'settings-status' : 'settings-warning'
+                }>
+                  {apiToken.trim() ? 'PROVIDED' : 'NOT PROVIDED'}
+                </span>
+              </article>
+
+              <article className="settings-card">
+                <div className="settings-card-icon">
+                  <FileSearch size={21} />
+                </div>
+                <div>
+                  <span>ACTIVE REVIEW</span>
+                  <h3>
+                    {threadId.trim() ? 'Review session loaded' : 'No active review'}
+                  </h3>
+                  <p>
+                    {threadId.trim()
+                      ? `Thread ID: ${threadId}`
+                      : 'Upload a contract or load an existing review.'}
+                  </p>
+                </div>
+                <span className="settings-status">
+                  {threadId.trim() ? 'AVAILABLE' : 'IDLE'}
+                </span>
+              </article>
+            </div>
+
+            <div className="settings-security-note">
+              <Lock size={20} />
+              <div>
+                <strong>Security and approval safeguards</strong>
+                <p>
+                  Authentication is enforced by the backend. Human approval
+                  remains mandatory for final report generation. This settings
+                  page does not change reviewer permissions or backend rules.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
 
           
-{active !== 'Overview' && (
+{!['Overview', 'Reports', 'Settings'].includes(active) && (
   <section className="panel section-panel">
 
     <div className="section-panel-icon">
@@ -1269,29 +1528,63 @@ async function startAnalysis(event) {
     <h2>{active}</h2>
 
     {!review ? (
-      <div>
-        <p>
-          Upload a contract or retrieve an existing review to display
-          verified intelligence from your backend.
-        </p>
+  <div className="review-empty-state">
 
-        <label className="field-label">Review Thread ID</label>
+    <div className="review-empty-content">
+      <span className="section-kicker">
+        {active === 'Contract Analysis' && 'CONTRACT INTELLIGENCE'}
+        {active === 'Risk Intelligence' && 'RISK GOVERNANCE'}
+        {active === 'Obligation Management' && 'OBLIGATION TRACKING'}
+        {active === 'Deadline Intelligence' && 'DEADLINE MONITORING'}
+        {active === 'Human Review' && 'HUMAN OVERSIGHT'}
+      </span>
 
-        <input
-          value={threadId}
-          onChange={e => setThreadId(e.target.value)}
-          placeholder="Enter review thread ID"
-        />
+      <h3>
+        {active === 'Contract Analysis' && 'Contract analysis awaits a review'}
+        {active === 'Risk Intelligence' && 'Understand your contract risks'}
+        {active === 'Obligation Management' && 'Track contractual obligations'}
+        {active === 'Deadline Intelligence' && 'Monitor important deadlines'}
+        {active === 'Human Review' && 'Review decisions with confidence'}
+      </h3>
 
-        <button
-          className="primary-button"
-          onClick={loadReview}
-          disabled={loading}
-        >
-          {loading ? 'Loading...' : 'Load Review'}
-        </button>
-      </div>
-    ) : (
+      <p>
+        {active === 'Contract Analysis' &&
+          'Extracted clauses and AI analysis will appear here after loading a contract review.'}
+
+        {active === 'Risk Intelligence' &&
+          'Risk findings, assessment status and supporting evidence will appear here.'}
+
+        {active === 'Obligation Management' &&
+          'Contractual duties, responsible parties and lifecycle progress will appear here.'}
+
+        {active === 'Deadline Intelligence' &&
+          'Upcoming deadlines, overdue obligations and renewal information will appear here.'}
+
+        {active === 'Human Review' &&
+          'Review validation results, examine evidence and submit authorized decisions here.'}
+      </p>
+    </div>
+
+    <div className="review-empty-loader">
+      <label className="field-label">Retrieve Existing Review</label>
+
+      <input
+        value={threadId}
+        onChange={e => setThreadId(e.target.value)}
+        placeholder="Enter review thread ID"
+      />
+
+      <button
+        className="primary-button"
+        onClick={loadReview}
+        disabled={loading}
+      >
+        {loading ? 'Loading...' : 'Load Review'}
+      </button>
+    </div>
+
+  </div>
+) : (
       <>
         {/* Contract information */}
         <div className="review-results">
@@ -1324,281 +1617,1168 @@ async function startAnalysis(event) {
         </div>
 
         {/* Contract Analysis */}
-        {active === 'Contract Analysis' && (
-          <>
-            <div className="review-results">
-              <h3>Analysis Overview</h3>
+        
+{active === 'Contract Analysis' && (
+  <div className="analysis-workspace">
+    <section className="analysis-hero">
+      <div>
+        <span className="section-kicker">CONTRACT INTELLIGENCE ENGINE</span>
+        <h2>Contract Analysis</h2>
+        <p>
+          Review extracted contract clauses, AI-generated interpretations
+          and identified contractual obligations using backend analysis data.
+        </p>
+      </div>
 
-              <p>
-                <strong>Clauses:</strong>{' '}
-                {review.clauses?.length ?? 0}
-              </p>
+      <div className="analysis-hero-icon">
+        <FileSearch size={34} />
+      </div>
+    </section>
 
-              <p>
-                <strong>Gemini Analysis:</strong>{' '}
-                {review.llm_analysis_status || 'Not available'}
-              </p>
+    <section className="analysis-stats">
+      <article className="analysis-stat-card">
+        <div className="analysis-stat-icon blue">
+          <FileText size={20} />
+        </div>
+        <span>Extracted Clauses</span>
+        <strong>{review.clauses?.length ?? 0}</strong>
+        <small>Records returned by backend</small>
+      </article>
 
-              <p>
-                <strong>Obligations:</strong>{' '}
-                {review.obligations?.length ?? 0}
-              </p>
-            </div>
+      <article className="analysis-stat-card">
+        <div className="analysis-stat-icon purple">
+          <Sparkles size={20} />
+        </div>
+        <span>AI Analysis Records</span>
+        <strong>{review.llm_analysis?.length ?? 0}</strong>
+        <small>AI analysis records returned</small>
+      </article>
 
-            <ResultList
-              title="Extracted Contract Clauses"
-              items={review.clauses}
-            />
+      <article className="analysis-stat-card">
+        <div className="analysis-stat-icon green">
+          <ClipboardList size={20} />
+        </div>
+        <span>Extracted Obligations</span>
+        <strong>{review.obligations?.length ?? 0}</strong>
+        <small>Contract duties identified</small>
+      </article>
+    </section>
 
-            <ResultList
-              title="Gemini Clause Analysis"
-              items={review.llm_analysis}
-            />
-          </>
-        )}
+    <section className="analysis-status-panel">
+      <div className="analysis-status-heading">
+        <div>
+          <span className="section-kicker">PROCESSING INFORMATION</span>
+          <h3>Analysis pipeline status</h3>
+        </div>
 
-        {/* Risk Intelligence */}
-        {active === 'Risk Intelligence' && (
-          <>
-            <div className="review-results">
-              <h3>Risk Intelligence Summary</h3>
+        <Activity size={22} />
+      </div>
 
-              <h2>
-                {review.risk_summary?.total_findings ?? 0}
-                {' '}Total Findings
-              </h2>
+      <div className="analysis-status-content">
+        <div>
+          <span>Gemini Analysis Status</span>
+          <strong>{review.llm_analysis_status || 'Not available'}</strong>
+        </div>
 
-              <p>
-                <strong>Assessed Findings:</strong>{' '}
-                {review.risk_summary?.assessed_findings ?? 0}
-              </p>
+        <div>
+          <span>Contract ID</span>
+          <strong>{review.contract_id || 'Not available'}</strong>
+        </div>
 
-              <p>
-                <strong>Unassessed Findings:</strong>{' '}
-                {review.risk_summary?.unassessed_findings ?? 0}
-              </p>
+        <div>
+          <span>Workflow Status</span>
+          <strong>{review.workflow_status || 'Not available'}</strong>
+        </div>
+      </div>
 
-              <p>
-                <strong>Human Review Required:</strong>{' '}
-                {review.risk_summary?.findings_requiring_human_review ?? 0}
-              </p>
+      <p className="analysis-disclaimer">
+        These values reflect the current backend response. Missing or
+        unavailable analysis records are not treated as successful results.
+      </p>
+    </section>
 
-              <p>
-                <strong>Overall Status:</strong>{' '}
-                {review.risk_summary?.overall_status || 'Not available'}
-              </p>
+    <section className="analysis-results-section">
+      <div className="analysis-section-heading">
+        <div>
+          <span className="section-kicker">SOURCE DOCUMENT INTELLIGENCE</span>
+          <h3>Extracted Contract Clauses</h3>
+          <p>Original contract text and clause classification.</p>
+        </div>
+        <FileText size={22} />
+      </div>
 
-              <h3>Risk Level Distribution</h3>
+      <ResultList
+        title="Extracted Contract Clauses"
+        items={review.clauses}
+      />
+    </section>
 
-              {Object.entries(
-                review.risk_summary?.risk_level_counts || {}
-              ).map(([level, count]) => (
-                <p key={level}>
-                  <strong>{level}:</strong> {count}
-                </p>
-              ))}
+    <section className="analysis-results-section">
+      <div className="analysis-section-heading">
+        <div>
+          <span className="section-kicker">ARTIFICIAL INTELLIGENCE</span>
+          <h3>AI Clause Analysis</h3>
+          <p>Classification, responsible parties and AI explanations.</p>
+        </div>
+        <Sparkles size={22} />
+      </div>
 
-              <p>
-                <strong>Uncertainty:</strong>{' '}
-                {String(review.risk_summary?.uncertainty ?? true)}
-              </p>
-            </div>
+      <ResultList
+        title="Gemini Clause Analysis"
+        items={review.llm_analysis}
+      />
+    </section>
+  </div>
+)}
 
-            <ResultList
-              title="Contract Risk Findings"
-              items={review.deviation_results}
-            />
-          </>
-        )}
 
-        {/* Obligation Management */}
-        {active === 'Obligation Management' && (
-          <>
-            <div className="review-results">
-              <h3>Obligation Lifecycle Summary</h3>
+        
 
-              <h2>
-                {review.obligation_summary?.total_obligations ?? 0}
-                {' '}Total Obligations
-              </h2>
+        
+{/* Risk Intelligence */}
+{active === 'Risk Intelligence' && (
+  <div className="risk-workspace">
 
-              <p>
-                <strong>Pending:</strong>{' '}
-                {review.obligation_summary?.pending ?? 0}
-              </p>
+    <section className="risk-hero">
+      <div>
+        <span className="section-kicker">
+          CONTRACT RISK GOVERNANCE
+        </span>
+        <h2>Risk Intelligence</h2>
+        <p>
+          Identify contractual deviations, examine policy-based risk
+          assessments and review evidence before making decisions.
+        </p>
+      </div>
 
-              <p>
-                <strong>In Progress:</strong>{' '}
-                {review.obligation_summary?.in_progress ?? 0}
-              </p>
+      <div className="risk-hero-icon">
+        <AlertTriangle size={34} />
+      </div>
+    </section>
 
-              <p>
-                <strong>Completed:</strong>{' '}
-                {review.obligation_summary?.completed ?? 0}
-              </p>
+    <section className="risk-metrics-grid">
 
-              <p>
-                <strong>Overdue:</strong>{' '}
-                {review.obligation_summary?.overdue ?? 0}
-              </p>
+      <article className="risk-metric-card">
+        <div className="risk-metric-icon blue">
+          <FileSearch size={20} />
+        </div>
+        <span>Total Findings</span>
+        <strong>
+          {review.risk_summary?.total_findings ??
+            review.deviation_results?.length ?? 0}
+        </strong>
+        <small>Findings returned by backend</small>
+      </article>
 
-              <p>
-                <strong>Needs Review:</strong>{' '}
-                {review.obligation_summary?.needs_review ?? 0}
-              </p>
+      <article className="risk-metric-card">
+        <div className="risk-metric-icon green">
+          <CheckCircle2 size={20} />
+        </div>
+        <span>Assessed Findings</span>
+        <strong>
+          {review.risk_summary?.assessed_findings ?? 0}
+        </strong>
+        <small>Completed risk assessments</small>
+      </article>
 
-              <p>
-                <strong>Completion:</strong>{' '}
-                {review.obligation_summary?.completion_percentage ?? 0}%
-              </p>
+      <article className="risk-metric-card">
+        <div className="risk-metric-icon orange">
+          <Activity size={20} />
+        </div>
+        <span>Unassessed Findings</span>
+        <strong>
+          {review.risk_summary?.unassessed_findings ?? 0}
+        </strong>
+        <small>Require further assessment</small>
+      </article>
 
-              <p>
-                <strong>Human Review Required:</strong>{' '}
-                {String(
-                  review.obligation_summary?.requires_human_review ?? true
-                )}
-              </p>
-            </div>
+      <article className="risk-metric-card">
+        <div className="risk-metric-icon red">
+          <ShieldCheck size={20} />
+        </div>
+        <span>Human Review Required</span>
+        <strong>
+          {review.risk_summary?.findings_requiring_human_review ?? 0}
+        </strong>
+        <small>Flagged for reviewer attention</small>
+      </article>
 
-            <ResultList
-              title="Extracted Contract Obligations"
-              items={review.obligations}
-            />
-          </>
-        )}
+    </section>
 
-        {/* Deadline Intelligence */}
-        {active === 'Deadline Intelligence' && (
-          <>
-            <div className="review-results">
-              <h3>Deadline Intelligence Overview</h3>
+    <section className="risk-overview-panel">
 
-              <p>
-                <strong>Extracted Obligations:</strong>{' '}
-                {review.obligations?.length ?? 0}
-              </p>
+      <div className="risk-panel-heading">
+        <div>
+          <span className="section-kicker">
+            ASSESSMENT OVERVIEW
+          </span>
+          <h3>Risk Assessment Status</h3>
+        </div>
 
-              <p>
-                Deadline dates and notice windows are shown using the
-                actual extracted obligation records below.
-              </p>
+        <Activity size={22} />
+      </div>
 
-              <p>
-                <strong>Lifecycle Status:</strong>{' '}
-                {review.obligation_summary?.total_obligations ?? 0}
-                {' '}obligations tracked
-              </p>
-            </div>
+      <div className="risk-status-grid">
+        <div>
+          <span>Overall Status</span>
+          <strong>
+            {review.risk_summary?.overall_status || 'Not available'}
+          </strong>
+        </div>
 
-            <ResultList
-              title="Obligation and Deadline Evidence"
-              items={review.obligations}
-            />
+        <div>
+          <span>Assessment Uncertainty</span>
+          <strong>
+            {String(review.risk_summary?.uncertainty ?? 'Not available')}
+          </strong>
+        </div>
 
-            <ResultList
-              title="Contract Clauses Containing Date Evidence"
-              items={review.clauses}
-            />
-          </>
-        )}
+        <div>
+          <span>Findings Returned</span>
+          <strong>
+            {review.deviation_results?.length ?? 0}
+          </strong>
+        </div>
+      </div>
 
-        {/* Human Review */}
-        {active === 'Human Review' && (
-          <>
-            <div className="review-results">
-              <h3>Human Review Information</h3>
+      <p className="risk-disclaimer">
+        Risk figures reflect the current backend response.
+        Unassessed findings must not be interpreted as low-risk
+        or cleared findings.
+      </p>
 
-              <p>
-                <strong>Workflow Status:</strong>{' '}
-                {review.workflow_status || 'Not available'}
-              </p>
+    </section>
 
-              <p>
-                <strong>Validation:</strong>{' '}
-                {review.validation_status || 'Not available'}
-              </p>
+    <section className="risk-distribution-panel">
 
-              <p>
-                <strong>Decision:</strong>{' '}
-                {review.human_decision || 'Awaiting decision'}
-              </p>
+      <div className="risk-panel-heading">
+        <div>
+          <span className="section-kicker">
+            RISK CLASSIFICATION
+          </span>
+          <h3>Risk Level Distribution</h3>
+        </div>
 
-              <p>
-                <strong>Reviewer:</strong>{' '}
-                {review.reviewer_id || review.reviewer || 'Not assigned'}
-              </p>
+        <AlertTriangle size={22} />
+      </div>
 
-              <p>
-                <strong>Reviewer Comments:</strong>{' '}
-                {review.reviewer_comments || 'None'}
-              </p>
+      {Object.entries(
+        review.risk_summary?.risk_level_counts || {}
+      ).length > 0 ? (
+        <div className="risk-distribution-list">
 
-              <p>
-                <strong>Review Pending:</strong>{' '}
-                {String(review.pending ?? false)}
-              </p>
-            </div>
+          {Object.entries(
+            review.risk_summary?.risk_level_counts || {}
+          ).map(([level, count]) => {
+            const counts = Object.values(
+              review.risk_summary?.risk_level_counts || {}
+            ).map(value => Number(value) || 0)
 
-            {review.pending && !review.human_decision && (
-              <>
-                <h3>Reviewer Decision</h3>
+            const maximum = Math.max(1, ...counts)
+            const percentage = Math.max(
+              0,
+              Math.min(100, ((Number(count) || 0) / maximum) * 100)
+            )
 
-                <p className="panel-description">
-                  Review the extracted evidence before making a decision.
-                  Rejection and requested changes require comments.
-                </p>
-
-                <div className="decision-actions">
-                  <button
-                    className="approve-button"
-                    onClick={() => submitDecision('APPROVED')}
-                    disabled={loading}
-                  >
-                    Approve
-                  </button>
-
-                  <button
-                    className="reject-button"
-                    onClick={() => submitDecision('REJECTED')}
-                    disabled={loading}
-                  >
-                    Reject
-                  </button>
-
-                  <button
-                    className="changes-button"
-                    onClick={() => submitDecision('CHANGES_REQUESTED')}
-                    disabled={loading}
-                  >
-                    Request Changes
-                  </button>
+            return (
+              <div className="risk-distribution-row" key={level}>
+                <div className="risk-distribution-label">
+                  <strong>{level.replaceAll('_', ' ')}</strong>
+                  <span>{count}</span>
                 </div>
-              </>
-            )}
 
-            {review.final_report &&
-            Object.keys(review.final_report).length > 0 && (
-              <FinalReport report={review.final_report} />
-          )}
+                <div className="risk-progress-track">
+                  <div
+                    className={`risk-progress-fill ${String(level).toLowerCase()}`}
+                    style={{ width: `${percentage}%` }}
+                  />
+                </div>
+              </div>
+            )
+          })}
+
+        </div>
+      ) : (
+        <p className="muted-note">
+          No risk-level distribution returned by the backend.
+        </p>
+      )}
+
+      <p className="risk-disclaimer">
+        Bars show relative counts within the returned risk categories,
+        not an absolute risk probability.
+      </p>
+
+    </section>
+
+    <section className="risk-findings-panel">
+
+      <div className="risk-panel-heading">
+        <div>
+          <span className="section-kicker">
+            EVIDENCE-BASED REVIEW
+          </span>
+          <h3>Contract Risk Findings</h3>
+          <p>
+            Examine contract evidence, risk scores, approved playbook
+            evidence, rule comparisons and reviewer recommendations.
+          </p>
+        </div>
+
+        <FileText size={22} />
+      </div>
+
+      <ResultList
+        title="Contract Risk Findings"
+        items={review.deviation_results}
+      />
+
+    </section>
+
+  </div>
+)}
+
+
+        
+{/* Obligation Management */}
+{active === 'Obligation Management' && (
+  <div className="obligation-workspace">
+
+    <section className="obligation-hero">
+      <div>
+        <span className="section-kicker">
+          CONTRACTUAL RESPONSIBILITY MANAGEMENT
+        </span>
+        <h2>Obligation Management</h2>
+        <p>
+          Track extracted contractual duties, responsible parties,
+          lifecycle progress, renewal conditions and obligations
+          that require human attention.
+        </p>
+      </div>
+
+      <div className="obligation-hero-icon">
+        <ClipboardList size={34} />
+      </div>
+    </section>
+
+    <section className="obligation-metrics-grid">
+
+      <article className="obligation-metric-card">
+        <div className="obligation-metric-icon blue">
+          <ClipboardList size={20} />
+        </div>
+        <span>Total Obligations</span>
+        <strong>
+          {review.obligation_summary?.total_obligations ??
+            review.obligations?.length ?? 0}
+        </strong>
+        <small>Extracted contractual duties</small>
+      </article>
+
+      <article className="obligation-metric-card">
+        <div className="obligation-metric-icon orange">
+          <Clock size={20} />
+        </div>
+        <span>Pending</span>
+        <strong>
+          {review.obligation_summary?.pending ?? 0}
+        </strong>
+        <small>Awaiting completion</small>
+      </article>
+
+      <article className="obligation-metric-card">
+        <div className="obligation-metric-icon purple">
+          <Activity size={20} />
+        </div>
+        <span>In Progress</span>
+        <strong>
+          {review.obligation_summary?.in_progress ?? 0}
+        </strong>
+        <small>Currently being tracked</small>
+      </article>
+
+      <article className="obligation-metric-card">
+        <div className="obligation-metric-icon green">
+          <CheckCircle2 size={20} />
+        </div>
+        <span>Completed</span>
+        <strong>
+          {review.obligation_summary?.completed ?? 0}
+        </strong>
+        <small>Marked as completed by workflow</small>
+      </article>
+
+    </section>
+
+    <section className="obligation-progress-panel">
+
+      <div className="obligation-panel-heading">
+        <div>
+          <span className="section-kicker">
+            LIFECYCLE MONITORING
+          </span>
+          <h3>Obligation Completion Progress</h3>
+        </div>
+        <Activity size={22} />
+      </div>
+
+      <div className="obligation-progress-value">
+        <strong>
+          {Number(
+            review.obligation_summary?.completion_percentage ?? 0
+          ) || 0}%
+        </strong>
+        <span>Reported completion</span>
+      </div>
+
+      <div
+        className="obligation-progress-track"
+        role="progressbar"
+        aria-label="Obligation completion"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.max(
+          0,
+          Math.min(
+            100,
+            Number(review.obligation_summary?.completion_percentage) || 0
+          )
+        )}
+      >
+        <div
+          className="obligation-progress-fill"
+          style={{
+            width: `${Math.max(
+              0,
+              Math.min(
+                100,
+                Number(review.obligation_summary?.completion_percentage) || 0
+              )
+            )}%`
+          }}
+        />
+      </div>
+
+      <div className="obligation-progress-footer">
+        <span>
+          {review.obligation_summary?.completed ?? 0} completed
+        </span>
+        <span>
+          {review.obligation_summary?.total_obligations ?? 0} total
+        </span>
+      </div>
+
+      <p className="obligation-disclaimer">
+        Completion percentage reflects the value reported by the backend.
+        It is not independently recalculated by the frontend.
+      </p>
+
+    </section>
+
+    <section className="obligation-attention-grid">
+
+      <article className="obligation-attention-card overdue">
+        <div>
+          <span>Overdue Obligations</span>
+          <strong>
+            {review.obligation_summary?.overdue ?? 0}
+          </strong>
+        </div>
+        <AlertTriangle size={25} />
+      </article>
+
+      <article className="obligation-attention-card review">
+        <div>
+          <span>Needs Review</span>
+          <strong>
+            {review.obligation_summary?.needs_review ?? 0}
+          </strong>
+        </div>
+        <ShieldCheck size={25} />
+      </article>
+
+      <article className="obligation-attention-card governance">
+        <div>
+          <span>Human Review Required</span>
+          <strong>
+            {String(
+              review.obligation_summary?.requires_human_review ??
+                'Not available'
+            )}
+          </strong>
+        </div>
+        <Lock size={25} />
+      </article>
+
+    </section>
+
+    <section className="obligation-records-panel">
+
+      <div className="obligation-panel-heading">
+        <div>
+          <span className="section-kicker">
+            EXTRACTED CONTRACTUAL DUTIES
+          </span>
+          <h3>Obligation Records</h3>
+          <p>
+            Review descriptions, classifications, responsible parties,
+            due dates, lifecycle and renewal intelligence.
+          </p>
+        </div>
+
+        <FileText size={22} />
+      </div>
+
+      <ResultList
+        title="Extracted Contract Obligations"
+        items={review.obligations}
+      />
+
+    </section>
+
+  </div>
+)}
+
+
+        
+{/* Deadline Intelligence */}
+{active === 'Deadline Intelligence' && (() => {
+  const obligations = Array.isArray(review.obligations)
+    ? review.obligations
+    : []
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const next30Days = new Date(today)
+  next30Days.setDate(next30Days.getDate() + 30)
+
+  const getDueDate = (item) => {
+    if (!item.due_date) return null
+
+    const parsed = new Date(item.due_date)
+
+    if (Number.isNaN(parsed.getTime())) return null
+
+    parsed.setHours(0, 0, 0, 0)
+    return parsed
+  }
+
+  const overdueCount = obligations.filter(item => {
+    const date = getDueDate(item)
+    return date && date < today
+  }).length
+
+  const dueTodayCount = obligations.filter(item => {
+    const date = getDueDate(item)
+    return date && date.getTime() === today.getTime()
+  }).length
+
+  const upcomingCount = obligations.filter(item => {
+    const date = getDueDate(item)
+    return date && date > today && date <= next30Days
+  }).length
+
+  const undatedCount = obligations.filter(item => {
+    return !getDueDate(item)
+  }).length
+
+  const sortedObligations = [...obligations].sort((a, b) => {
+    const dateA = getDueDate(a)
+    const dateB = getDueDate(b)
+
+    if (!dateA && !dateB) return 0
+    if (!dateA) return 1
+    if (!dateB) return -1
+
+    return dateA - dateB
+  })
+
+  const getDeadlineStatus = (item) => {
+    const date = getDueDate(item)
+
+    if (!date) return 'Date unavailable'
+    if (date < today) return 'Overdue'
+    if (date.getTime() === today.getTime()) return 'Due today'
+    if (date <= next30Days) return 'Upcoming'
+
+    return 'Scheduled'
+  }
+
+  const formatDeadlineDate = (item) => {
+    const date = getDueDate(item)
+
+    return date
+      ? date.toLocaleDateString()
+      : 'No valid due date available'
+  }
+
+  return (
+    <div className="deadline-workspace">
+
+      <section className="deadline-hero">
+        <div>
+          <span className="section-kicker">
+            CONTRACTUAL DEADLINE MONITORING
+          </span>
+          <h2>Deadline Intelligence</h2>
+          <p>
+            Monitor contractual due dates, identify overdue obligations,
+            examine renewal conditions and review available notice-period
+            evidence.
+          </p>
+        </div>
+
+        <div className="deadline-hero-icon">
+          <Clock size={34} />
+        </div>
+      </section>
+
+      <section className="deadline-metrics-grid">
+
+        <article className="deadline-metric-card">
+          <div className="deadline-metric-icon red">
+            <AlertTriangle size={20} />
+          </div>
+          <span>Overdue</span>
+          <strong>{overdueCount}</strong>
+          <small>Past their extracted due date</small>
+        </article>
+
+        <article className="deadline-metric-card">
+          <div className="deadline-metric-icon orange">
+            <Clock size={20} />
+          </div>
+          <span>Due Today</span>
+          <strong>{dueTodayCount}</strong>
+          <small>Due on the current date</small>
+        </article>
+
+        <article className="deadline-metric-card">
+          <div className="deadline-metric-icon blue">
+            <Activity size={20} />
+          </div>
+          <span>Upcoming · 30 Days</span>
+          <strong>{upcomingCount}</strong>
+          <small>Due within the next 30 days</small>
+        </article>
+
+        <article className="deadline-metric-card">
+          <div className="deadline-metric-icon gray">
+            <FileSearch size={20} />
+          </div>
+          <span>Missing / Invalid Dates</span>
+          <strong>{undatedCount}</strong>
+          <small>Require date verification</small>
+        </article>
+
+      </section>
+
+      <section className="deadline-overview-panel">
+
+        <div className="deadline-panel-heading">
+          <div>
+            <span className="section-kicker">
+              DEADLINE WORKFLOW
+            </span>
+            <h3>Monitoring Overview</h3>
+          </div>
+          <ShieldCheck size={22} />
+        </div>
+
+        <div className="deadline-overview-grid">
+          <div>
+            <span>Total Obligations</span>
+            <strong>{obligations.length}</strong>
+          </div>
+
+          <div>
+            <span>With Valid Due Dates</span>
+            <strong>{obligations.length - undatedCount}</strong>
+          </div>
+
+          <div>
+            <span>Renewal Information Available</span>
+            <strong>
+              {obligations.filter(item =>
+                item.renewal_intelligence &&
+                Object.keys(item.renewal_intelligence).length > 0
+              ).length}
+            </strong>
+          </div>
+        </div>
+
+        <p className="deadline-disclaimer">
+          Date categories are calculated from extracted due_date values.
+          They do not independently establish legal notice periods,
+          contractual extensions or actual completion status.
+        </p>
+
+      </section>
+
+      <section className="deadline-timeline-panel">
+
+        <div className="deadline-panel-heading">
+          <div>
+            <span className="section-kicker">
+              CHRONOLOGICAL OBLIGATION RECORDS
+            </span>
+            <h3>Deadline Timeline</h3>
+            <p>
+              Obligations are ordered by their extracted due dates.
+            </p>
+          </div>
+          <CalendarDays size={22} />
+        </div>
+
+        {sortedObligations.length > 0 ? (
+          <div className="deadline-timeline-list">
+
+            {sortedObligations.map((item, index) => {
+              const status = getDeadlineStatus(item)
+              const deadlineRecords = Array.isArray(
+                item.deadline_intelligence
+              )
+                ? item.deadline_intelligence
+                : []
+
+              const renewal = item.renewal_intelligence || {}
+
+              return (
+                <article
+                  className="deadline-record-card"
+                  key={item.obligation_id || index}
+                >
+
+                  <div className="deadline-record-header">
+                    <div>
+                      <span className="card-eyebrow">
+                        OBLIGATION {index + 1}
+                      </span>
+
+                      <h4>
+                        {item.obligation_id || `Obligation ${index + 1}`}
+                      </h4>
+                    </div>
+
+                    <span className={`deadline-status ${status
+                      .toLowerCase()
+                      .replaceAll(' ', '-')}`}>
+                      {status}
+                    </span>
+                  </div>
+
+                  <div className="deadline-record-description">
+                    <span>Obligation Description</span>
+                    <p>
+                      {item.description || 'Description not available'}
+                    </p>
+                  </div>
+
+                  <div className="deadline-record-details">
+
+                    <div>
+                      <span>Due Date</span>
+                      <strong>{formatDeadlineDate(item)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Responsible Party</span>
+                      <strong>
+                        {item.responsible_party || 'Not specified'}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Lifecycle Status</span>
+                      <strong>
+                        {item.lifecycle_intelligence?.status || 'Not available'}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Deadline Records</span>
+                      <strong>{deadlineRecords.length}</strong>
+                    </div>
+
+                  </div>
+
+                  <div className="deadline-evidence-block">
+                    <strong>Deadline Intelligence Evidence</strong>
+
+                    {deadlineRecords.length > 0 ? (
+                      deadlineRecords.map((record, recordIndex) => (
+                        <pre key={recordIndex}>
+                          {formatValue(record)}
+                        </pre>
+                      ))
+                    ) : (
+                      <p>No separate deadline intelligence records returned.</p>
+                    )}
+                  </div>
+
+                  <div className="deadline-evidence-block">
+                    <strong>Renewal & Notice Information</strong>
+
+                    <div className="deadline-renewal-grid">
+                      <div>
+                        <span>Renewal Type</span>
+                        <strong>
+                          {renewal.renewal_type || 'Not available'}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Initial Term</span>
+                        <strong>
+                          {renewal.initial_term || 'Not available'}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Renewal Condition</span>
+                        <strong>
+                          {renewal.renewal_condition || 'Not available'}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Notice Deadline Status</span>
+                        <strong>
+                          {renewal.notice_deadline_status || 'Not available'}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="deadline-record-footer">
+                    <span>
+                      Source Clause: {item.source_clause || 'Not available'}
+                    </span>
+                    <span>
+                      Page: {item.page_number ?? 'Not available'}
+                    </span>
+                  </div>
+
+                </article>
+              )
+            })}
+
+          </div>
+        ) : (
+          <p className="muted-note">
+            No obligation records were returned by the backend.
+            Upload or load a contract review to inspect deadline evidence.
+          </p>
+        )}
+
+      </section>
+
+      <section className="deadline-source-panel">
+
+        <div className="deadline-panel-heading">
+          <div>
+            <span className="section-kicker">
+              ORIGINAL DOCUMENT EVIDENCE
+            </span>
+            <h3>Contract Clauses Containing Date Evidence</h3>
+            <p>
+              Review the extracted clause text associated with contractual
+              dates and obligations.
+            </p>
+          </div>
+          <FileText size={22} />
+        </div>
+
+        <ResultList
+          title="Contract Clauses Containing Date Evidence"
+          items={review.clauses}
+        />
+
+      </section>
+
+    </div>
+  )
+})()}
+
+        
+{/* Human Review */}
+{active === 'Human Review' && (
+  <div className="human-review-workspace">
+
+    <section className="human-review-hero">
+      <div>
+        <span className="section-kicker">
+          GOVERNANCE & HUMAN OVERSIGHT
+        </span>
+        <h2>Human Review Center</h2>
+        <p>
+          Review contract intelligence, verify supporting evidence
+          and record an authorized reviewer decision. Automated
+          analysis does not replace human judgment.
+        </p>
+      </div>
+
+      <div className="human-review-hero-icon">
+        <Scale size={36} />
+      </div>
+    </section>
+
+    <section className="human-review-status-panel">
+
+      <div className="human-review-panel-heading">
+        <div>
+          <span className="section-kicker">
+            REVIEW WORKFLOW
+          </span>
+          <h3>Current Review Status</h3>
+        </div>
+
+        <ShieldCheck size={23} />
+      </div>
+
+      <div className="human-review-status-grid">
+
+        <article>
+          <span>Workflow Status</span>
+          <strong>
+            {review.workflow_status || 'Not available'}
+          </strong>
+        </article>
+
+        <article>
+          <span>Validation Status</span>
+          <strong>
+            {review.validation_status || 'Not available'}
+          </strong>
+        </article>
+
+        <article>
+          <span>Human Decision</span>
+          <strong>
+            {review.human_decision || 'Awaiting decision'}
+          </strong>
+        </article>
+
+        <article>
+          <span>Review Pending</span>
+          <strong>
+            {String(review.pending ?? false)}
+          </strong>
+        </article>
+
+      </div>
+
+      <div className="human-review-decision-banner">
+        {review.pending && !review.human_decision ? (
+          <>
+            <span className="human-review-status-dot pending" />
+            <div>
+              <strong>Reviewer action is pending</strong>
+              <p>
+                Examine the contract evidence and workflow information
+                before submitting a decision.
+              </p>
+            </div>
+          </>
+        ) : review.human_decision ? (
+          <>
+            <span className="human-review-status-dot completed" />
+            <div>
+              <strong>Human decision recorded</strong>
+              <p>
+                Recorded decision: {review.human_decision}.
+                Review the details and available final report below.
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="human-review-status-dot neutral" />
+            <div>
+              <strong>Review status unavailable or not pending</strong>
+              <p>
+                No decision action is currently available from the
+                returned review state.
+              </p>
+            </div>
           </>
         )}
-      </>
+      </div>
+
+    </section>
+
+    <section className="human-review-details-grid">
+
+      <article className="human-review-detail-card">
+        <div className="human-review-detail-icon">
+          <Lock size={20} />
+        </div>
+        <span>Reviewer Identity</span>
+        <strong>
+          {review.reviewer_id || review.reviewer || 'Not assigned'}
+        </strong>
+        <small>Identity information returned by backend</small>
+      </article>
+
+      <article className="human-review-detail-card">
+        <div className="human-review-detail-icon">
+          <FileText size={20} />
+        </div>
+        <span>Contract Reference</span>
+        <strong>
+          {review.contract_id || 'Not available'}
+        </strong>
+        <small>Current contract under review</small>
+      </article>
+
+      <article className="human-review-detail-card">
+        <div className="human-review-detail-icon">
+          <Activity size={20} />
+        </div>
+        <span>Review Thread</span>
+        <strong>
+          {review.thread_id || threadId || 'Not available'}
+        </strong>
+        <small>Current review workflow identifier</small>
+      </article>
+
+    </section>
+
+    <section className="human-review-comments-panel">
+
+      <div className="human-review-panel-heading">
+        <div>
+          <span className="section-kicker">
+            REVIEWER FEEDBACK
+          </span>
+          <h3>Recorded Reviewer Comments</h3>
+        </div>
+        <FileText size={22} />
+      </div>
+
+      <div className="human-review-comment-content">
+        {review.reviewer_comments ? (
+          <p>{review.reviewer_comments}</p>
+        ) : (
+          <p className="muted-note">
+            No reviewer comments were returned by the backend.
+          </p>
+        )}
+      </div>
+
+    </section>
+
+    {review.pending && !review.human_decision && (
+      <section className="human-review-decision-panel">
+
+        <div className="human-review-panel-heading">
+          <div>
+            <span className="section-kicker">
+              AUTHORIZED REVIEWER ACTION
+            </span>
+            <h3>Submit Review Decision</h3>
+            <p>
+              Choose the appropriate decision after examining the
+              contract findings and supporting evidence.
+            </p>
+          </div>
+          <Scale size={23} />
+        </div>
+
+        <div className="human-review-warning">
+          <AlertTriangle size={20} />
+          <p>
+            Approval, rejection and change requests are recorded
+            through the existing backend workflow. Rejection and
+            change requests require reviewer comments.
+          </p>
+        </div>
+
+        <div className="human-review-decision-actions">
+
+          <button
+            type="button"
+            className="human-review-action approve"
+            onClick={() => submitDecision('APPROVED')}
+            disabled={loading}
+          >
+            <CheckCircle2 size={19} />
+            <span>
+              <strong>Approve Contract</strong>
+              <small>Record an approval decision</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="human-review-action reject"
+            onClick={() => submitDecision('REJECTED')}
+            disabled={loading}
+          >
+            <AlertTriangle size={19} />
+            <span>
+              <strong>Reject Contract</strong>
+              <small>Comments are required</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="human-review-action changes"
+            onClick={() => submitDecision('CHANGES_REQUESTED')}
+            disabled={loading}
+          >
+            <FileText size={19} />
+            <span>
+              <strong>Request Changes</strong>
+              <small>Comments are required</small>
+            </span>
+          </button>
+
+        </div>
+
+        {loading && (
+          <p className="human-review-loading">
+            Processing reviewer action...
+          </p>
+        )}
+
+      </section>
     )}
 
-    <button
-      className="secondary-button"
-      onClick={() => setActive('Overview')}
-    >
-      Return to Overview
-      <ArrowUpRight size={17} />
-    </button>
+        {review.final_report &&
+      Object.keys(review.final_report).length > 0 && (
+        <section className="human-review-report-section">
+          <div className="human-review-panel-heading">
+            <div>
+              <span className="section-kicker">
+                REVIEW OUTPUT
+              </span>
+              <h3>Final Contract Review Report</h3>
+            </div>
+            <FileText size={22} />
+          </div>
 
+          <FinalReport report={review.final_report} />
+        </section>
+      )}
+
+    </div>
+  )
+  }
+
+    </>
+
+    )}
   </section>
 )}
-          </div>
-        </main>
-      </div>
-    )
+
+        </div>
+      </main>
+    </div>
+  )
 }
 
 export default App
