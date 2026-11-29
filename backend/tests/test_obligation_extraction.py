@@ -356,3 +356,25 @@ def test_renewal_date_is_not_mapped_as_obligation_due_date(monkeypatch):
 
     assert obligation["due_date"] is None
     assert obligation["lifecycle_intelligence"]["status"] == "PENDING"
+def test_renewal_clause_is_not_skipped_without_gemini_data():
+    state = make_state(
+        """
+        This agreement automatically renews for one year
+        unless either party provides 60 days' prior written notice.
+        """
+    )
+
+    state["llm_analysis"] = []
+
+    result = obligation_extraction_node(state)
+
+    assert len(result["obligations"]) == 1
+
+    obligation = result["obligations"][0]
+    renewal = obligation["renewal_intelligence"]
+
+    assert renewal["renewal_type"] == "AUTOMATIC"
+    assert renewal["renewal_period"] == "1 year"
+    assert renewal["notice_period_days"] == 60
+    assert renewal["expiration_date"] is None
+    assert renewal["requires_human_review"] is True

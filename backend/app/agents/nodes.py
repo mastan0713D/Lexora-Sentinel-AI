@@ -699,15 +699,37 @@ def obligation_extraction_node(state: dict[str, Any]) -> dict[str, Any]:
             triggering_event,
         ])
 
-        if not unique_signals and not has_gemini_data:
-            continue
-
-        # Phase 9.2.1: Classify obligation using original contract text
-        # Phase 9.2.4: Analyze renewal and notice-window intelligence.
+        # Phase 9.2.4: Analyze renewal intelligence before deciding
+        # whether this clause should be skipped.
         renewal_intelligence = analyze_renewal_intelligence(
             contract_text=clause_text,
             reference_date=reference_date,
         )
+
+        # Retain clauses containing meaningful renewal information.
+        has_renewal_data = (
+            renewal_intelligence.get("renewal_type")
+            in {"AUTOMATIC", "MANUAL"}
+            or any(
+                renewal_intelligence.get(field) is not None
+                for field in (
+                    "initial_term",
+                    "renewal_period",
+                    "renewal_condition",
+                    "expiration_date",
+                )
+            )
+        )
+
+        # Skip only when no useful obligation or renewal information exists.
+        if (
+            not unique_signals
+            and not has_gemini_data
+            and not has_renewal_data
+        ):
+            continue
+
+        # Phase 9.2.1: Classify obligation using original contract text.
         # Phase 9.2.5: Assess the lifecycle of this obligation.
         # Extract deadline signals before mapping lifecycle due dates.
         deadline_signals = classify_deadline_signals(clause_text)
