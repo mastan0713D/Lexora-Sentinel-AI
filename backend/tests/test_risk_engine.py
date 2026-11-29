@@ -196,6 +196,120 @@ def test_every_assessment_requires_human_review():
 
     assert result["requires_human_review"] is True
     assert result["uncertainty"] is True
+
+def make_renewal_finding(rule_id="REN-01", comparison_status="RENEWAL_NOTICE_SHORTER"):
+    return {
+        "clause_id": "renewal-clause-1",
+        "category": "renewal",
+        "status": "REQUIRES HUMAN REVIEW",
+        "contract_evidence": (
+            "This agreement automatically renews for successive "
+            "one-year terms with 30 calendar days' written "
+            "non-renewal notice before the current term ends."
+        ),
+        "playbook_evidence": [
+            "Successive one-year automatic renewal requires "
+            "60 calendar days' written non-renewal notice."
+        ],
+        "source_references": [
+            {
+                "document_id": "PB-02",
+                "document_name": "Termination and Renewal Playbook",
+                "playbook_version": "1.0",
+                "page_number": 1,
+                "chunk_id": "renewal-chunk-001",
+                "rule_id": rule_id,
+            }
+        ],
+        "rule_comparisons": [
+            {
+                "rule_id": rule_id,
+                "comparison_status": comparison_status,
+                "explanation": "Renewal evidence comparison.",
+                "risk_points": 100,
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "comparison_status",
+    [
+        "RENEWAL_NOTICE_SHORTER",
+        "RENEWAL_TERM_MISMATCH",
+    ],
+)
+def test_approved_renewal_deviations_receive_policy_assessment(
+    comparison_status,
+):
+    finding = make_renewal_finding(
+        comparison_status=comparison_status
+    )
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "ASSESSED"
+    assert result["risk_score"] == 60
+    assert result["risk_level"] == "HIGH"
+    assert result["evidence_backed"] is True
+    assert result["requires_human_review"] is True
+    assert result["uncertainty"] is True
+    assert result["assessed_rules"][0]["rule_id"] == "REN-01"
+
+
+@pytest.mark.parametrize(
+    "comparison_status",
+    [
+        "RENEWAL_CONDITIONS_MATCH",
+        "RENEWAL_DETAILS_INCOMPLETE",
+        "REQUIRES_MANUAL_COMPARISON",
+    ],
+)
+def test_non_deviation_renewal_statuses_are_not_assessed(
+    comparison_status,
+):
+    finding = make_renewal_finding(
+        comparison_status=comparison_status
+    )
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+    assert result["risk_score"] is None
+    assert result["requires_human_review"] is True
+
+
+def test_renewal_deviation_status_cannot_be_used_with_ren02():
+    finding = make_renewal_finding(
+        rule_id="REN-02",
+        comparison_status="RENEWAL_NOTICE_SHORTER",
+    )
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+    assert result["risk_score"] is None
+
+
+def test_renewal_deviation_requires_renewal_category():
+    finding = make_renewal_finding()
+    finding["category"] = "payment"
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_status"] == "NOT_ASSESSED"
+    assert result["risk_score"] is None
+
+
+def test_untrusted_renewal_comparison_score_is_ignored():
+    finding = make_renewal_finding()
+    finding["rule_comparisons"][0]["risk_points"] = 100
+
+    result = assess_finding_risk(finding)
+
+    assert result["risk_score"] == 60
+    assert result["risk_level"] == "HIGH"
+
 def test_valid_termination_comparison_is_assessed_alongside_manual_rule():
     finding = make_finding()
 

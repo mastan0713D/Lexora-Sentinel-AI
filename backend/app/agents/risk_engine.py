@@ -19,6 +19,12 @@ VALID_ASSESSED_STATUSES = {
     "CONTRACT_PERIOD_SHORTER",
 }
 
+# Only approved REN-01 deviations can receive automated risk assessment.
+RENEWAL_ASSESSED_STATUSES = {
+    "RENEWAL_NOTICE_SHORTER",
+    "RENEWAL_TERM_MISMATCH",
+}
+
 INCOMPLETE_STATUSES = {
     "NOT_EVIDENCED",
     "INCOMPARABLE_PERIOD_UNITS",
@@ -123,6 +129,30 @@ def assess_finding_risk(
             return _not_assessed(
                 f"Rule {rule_id} is not present in the approved risk policy."
             )
+        # Renewal deviations are eligible only under REN-01.
+        if comparison_status in RENEWAL_ASSESSED_STATUSES:
+            if rule_id != "REN-01":
+                return _not_assessed(
+                    "Automated renewal deviations are supported only "
+                    "for approved rule REN-01."
+                )
+
+        # REN-01 and REN-02 must not use generic period statuses.
+        if rule_id in {"REN-01", "REN-02"}:
+            if comparison_status not in RENEWAL_ASSESSED_STATUSES:
+                if comparison_status in {
+                    "RENEWAL_CONDITIONS_MATCH",
+                    "RENEWAL_DETAILS_INCOMPLETE",
+                    "NOT_EVIDENCED",
+                    "INCOMPARABLE_PERIOD_UNITS",
+                    "REQUIRES_MANUAL_COMPARISON",
+                }:
+                    continue
+
+                return _not_assessed(
+                    f"Comparison status is not approved for renewal "
+                    f"assessment: {comparison_status}."
+                )
 
         matching_reference = any(
             isinstance(reference, dict)
@@ -156,7 +186,10 @@ def assess_finding_risk(
             )
 
         # Do not treat an arbitrary comparison status as assessed.
-        if comparison_status not in VALID_ASSESSED_STATUSES:
+        if (
+            comparison_status not in VALID_ASSESSED_STATUSES
+            and comparison_status not in RENEWAL_ASSESSED_STATUSES
+        ):
             return _not_assessed(
                 f"Comparison status is not approved for automated assessment: "
                 f"{comparison_status}."

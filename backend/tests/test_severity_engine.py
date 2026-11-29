@@ -26,6 +26,10 @@ def test_same_period_is_informational():
         "REQUIRES_MANUAL_COMPARISON",
         "UNKNOWN_RULE",
         "CATEGORY_MISMATCH",
+        "RENEWAL_NOTICE_SHORTER",
+        "RENEWAL_TERM_MISMATCH",
+        "RENEWAL_CONDITIONS_MATCH",
+        "RENEWAL_DETAILS_INCOMPLETE",
     ],
 )
 def test_unsupported_comparisons_remain_unclassified(

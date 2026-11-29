@@ -141,3 +141,96 @@ def test_termination_cure_period_recommendation():
     assert recommendation["requires_human_review"] is True
 
     assert result["requires_human_review"] is True
+
+def make_valid_renewal_finding(
+    comparison_status="RENEWAL_NOTICE_SHORTER",
+    rule_id="REN-01",
+):
+    rule = get_approved_risk_rule(rule_id)
+
+    return {
+        "source_references": [
+            {
+                "rule_id": rule_id,
+                "document_id": "PB-02",
+                "chunk_id": "renewal-chunk-001",
+            }
+        ],
+        "risk_assessment": {
+            "risk_status": "ASSESSED",
+            "risk_score": rule["risk_points"],
+            "risk_level": "HIGH",
+            "evidence_backed": True,
+            "policy_version": rule["policy_version"],
+            "assessed_rules": [
+                {
+                    "rule_id": rule_id,
+                    "policy_version": rule["policy_version"],
+                    "comparison_status": comparison_status,
+                    "comparison_explanation": (
+                        "Renewal evidence comparison."
+                    ),
+                }
+            ],
+        },
+    }
+
+
+def test_ren01_shorter_notice_generates_recommendation():
+    finding = make_valid_renewal_finding(
+        "RENEWAL_NOTICE_SHORTER"
+    )
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "GENERATED"
+    assert len(result["recommendations"]) == 1
+    assert result["recommendations"][0]["rule_id"] == "REN-01"
+    assert result["recommendations"][0]["reviewer_action"]
+    assert result["requires_human_review"] is True
+
+
+def test_ren01_term_mismatch_generates_recommendation():
+    finding = make_valid_renewal_finding(
+        "RENEWAL_TERM_MISMATCH"
+    )
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "GENERATED"
+    assert len(result["recommendations"]) == 1
+    assert result["recommendations"][0]["rule_id"] == "REN-01"
+
+
+def test_incomplete_renewal_cannot_generate_recommendation():
+    finding = make_valid_renewal_finding(
+        "RENEWAL_DETAILS_INCOMPLETE"
+    )
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "NOT_GENERATED"
+    assert result["recommendations"] == []
+
+
+def test_matching_renewal_conditions_cannot_generate_recommendation():
+    finding = make_valid_renewal_finding(
+        "RENEWAL_CONDITIONS_MATCH"
+    )
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "NOT_GENERATED"
+    assert result["recommendations"] == []
+
+
+def test_ren02_cannot_generate_automated_renewal_recommendation():
+    finding = make_valid_renewal_finding(
+        comparison_status="RENEWAL_DETAILS_INCOMPLETE",
+        rule_id="REN-02",
+    )
+
+    result = generate_risk_recommendations(finding)
+
+    assert result["recommendation_status"] == "NOT_GENERATED"
+    assert result["recommendations"] == []

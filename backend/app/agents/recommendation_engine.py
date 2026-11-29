@@ -9,9 +9,13 @@ Recommendations support human review; they are not legal advice.
 """
 
 from typing import Any
-
 from app.agents.risk_policy import get_approved_risk_rule
-
+# Only evidence-backed REN-01 deviations can generate
+# automated renewal reviewer recommendations.
+APPROVED_RENEWAL_RECOMMENDATION_STATUSES = {
+    "RENEWAL_NOTICE_SHORTER",
+    "RENEWAL_TERM_MISMATCH",
+}
 
 REVIEWER_ACTIONS = {
     "PAY-01": (
@@ -120,6 +124,20 @@ def generate_risk_recommendations(
             )
 
         rule_id = assessed_rule.get("rule_id")
+        comparison_status = assessed_rule.get("comparison_status")
+
+        # Renewal recommendations are currently restricted to
+        # approved REN-01 deviations.
+        if rule_id in {"REN-01", "REN-02"}:
+            if (
+                rule_id != "REN-01"
+                or comparison_status
+                not in APPROVED_RENEWAL_RECOMMENDATION_STATUSES
+            ):
+                return _not_generated(
+                    "Renewal recommendation requires an approved "
+                    "REN-01 deviation comparison."
+                )
 
         approved_rule = get_approved_risk_rule(rule_id)
 
