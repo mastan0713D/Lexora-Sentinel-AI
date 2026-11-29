@@ -409,6 +409,516 @@ function ResultList({ title, items }) {
 }
 
 
+function FinalReport({ report }) {
+  if (!report || Object.keys(report).length === 0) return null
+
+  const clauses = Array.isArray(report.clauses) ? report.clauses : []
+  const deviations = Array.isArray(report.deviations) ? report.deviations : []
+  const obligations = Array.isArray(report.obligations) ? report.obligations : []
+  const recommendations = Array.isArray(report.risk_recommendations)
+    ? report.risk_recommendations
+    : []
+  const risk = report.risk_summary || {}
+
+  const assessed = Number(risk.assessed_findings ?? 0)
+  const unassessed = Number(risk.unassessed_findings ?? 0)
+  const requiresReview = Number(risk.findings_requiring_human_review ?? 0)
+  const isApproved = report.human_decision === 'APPROVED'
+  const needsAttention = unassessed > 0 || requiresReview > 0
+
+  const value = (item, fallback = 'Not available') => {
+    if (item === null || item === undefined || item === '') return fallback
+    if (typeof item === 'boolean') return item ? 'Yes' : 'No'
+    if (Array.isArray(item)) return item.length ? item.join(', ') : fallback
+    if (typeof item === 'object') return fallback
+    return String(item)
+  }
+
+  const date = (item) => {
+    if (!item) return 'Not available'
+    const parsed = new Date(item)
+    return Number.isNaN(parsed.getTime())
+      ? String(item)
+      : parsed.toLocaleString()
+  }
+
+  const displayList = (items, emptyMessage, renderItem) => (
+    items.length
+      ? items.map(renderItem)
+      : <p className="report-empty">{emptyMessage}</p>
+  )
+
+  return (
+    <section className="final-report">
+      {/* REPORT HEADER */}
+      <header className="final-report-header">
+        <div className="report-brand">
+          <div className="report-brand-icon">
+            <ShieldCheck size={25} />
+          </div>
+          <div>
+            <span className="section-kicker">
+              LEXORA SENTINEL AI · OFFICIAL REVIEW
+            </span>
+            <h2>Contract Review Report</h2>
+            <p>Evidence-first contract intelligence and reviewer assessment</p>
+          </div>
+        </div>
+
+        <div className="final-report-actions">
+          <span className={isApproved ? 'report-approved' : 'report-status'}>
+            <CheckCircle2 size={16} />
+            {value(report.human_decision)}
+          </span>
+          <button
+            type="button"
+            className="report-print-button"
+            onClick={() => window.print()}
+          >
+            <FileText size={16} />
+            Print / Save PDF
+          </button>
+        </div>
+      </header>
+
+      {/* CONTRACT METADATA */}
+      <div className="report-meta-grid">
+        <div>
+          <span>Matter ID</span>
+          <strong>{value(report.matter_id)}</strong>
+        </div>
+        <div>
+          <span>Contract ID</span>
+          <strong>{value(report.contract_id)}</strong>
+        </div>
+        <div>
+          <span>Validation</span>
+          <strong>{value(report.validation_status)}</strong>
+        </div>
+        <div>
+          <span>Report Generated</span>
+          <strong>{date(report.generated_at)}</strong>
+        </div>
+      </div>
+
+      {/* IMPORTANT REVIEW NOTICE */}
+      {needsAttention && (
+        <div className="report-attention">
+          <AlertTriangle size={21} />
+          <div>
+            <strong>Further assessment required</strong>
+            <p>
+              Human approval has been recorded, but {unassessed} finding(s)
+              remain unassessed and {requiresReview} finding(s) are flagged
+              for human review. Approval does not mean these risks have
+              been eliminated or resolved.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 01 EXECUTIVE SUMMARY */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>01</span>
+          <div>
+            <h3>Executive Summary</h3>
+            <p>Overview of the contract intelligence assessment</p>
+          </div>
+        </div>
+
+        <div className="report-stat-grid">
+          <div className="report-stat">
+            <strong>{clauses.length}</strong>
+            <span>Extracted Clauses</span>
+          </div>
+          <div className="report-stat">
+            <strong>{deviations.length}</strong>
+            <span>Risk Findings</span>
+          </div>
+          <div className="report-stat">
+            <strong>{obligations.length}</strong>
+            <span>Obligations</span>
+          </div>
+          <div className="report-stat">
+            <strong>{assessed}</strong>
+            <span>Assessed Findings</span>
+          </div>
+        </div>
+
+        <div className="report-summary-note">
+          <strong>Risk assessment status</strong>
+          <p>{value(risk.overall_status)}</p>
+
+          <div className="report-summary-details">
+            <span>Assessed: {assessed}</span>
+            <span>Unassessed: {unassessed}</span>
+            <span>Human review required: {requiresReview}</span>
+          </div>
+
+          <p className="report-disclaimer">
+            Assessment figures reflect the data returned by the review
+            workflow. Unassessed findings must not be interpreted as
+            low-risk or cleared findings.
+          </p>
+        </div>
+      </div>
+
+      {/* 02 CONTRACT CLAUSES */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>02</span>
+          <div>
+            <h3>Contract Clauses</h3>
+            <p>Extracted clauses and original contract evidence</p>
+          </div>
+        </div>
+
+        {displayList(
+          clauses,
+          'No clause records available.',
+          (clause, index) => (
+            <article className="report-detail-card" key={clause.clause_id || index}>
+              <div className="report-detail-top">
+                <strong>
+                  {value(clause.heading, `Clause ${index + 1}`)}
+                </strong>
+                <span>{value(clause.category)}</span>
+              </div>
+
+              <div className="report-evidence">
+                <strong>Original Contract Text</strong>
+                <p>{value(clause.text)}</p>
+              </div>
+
+              <div className="report-card-footer">
+                <span>Clause ID: {value(clause.clause_id)}</span>
+                <span>Page: {value(clause.page_number)}</span>
+              </div>
+            </article>
+          )
+        )}
+      </div>
+
+      {/* 03 RISK FINDINGS */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>03</span>
+          <div>
+            <h3>Risk Findings & Assessment</h3>
+            <p>Contract deviations, evidence and policy-based assessment</p>
+          </div>
+        </div>
+
+        {displayList(
+          deviations,
+          'No risk findings available.',
+          (finding, index) => {
+            const assessment = finding.risk_assessment || {}
+            const evidence = finding.contract_evidence
+            const playbookEvidence = Array.isArray(finding.playbook_evidence)
+              ? finding.playbook_evidence
+              : []
+
+            return (
+              <article className="report-detail-card" key={finding.clause_id || index}>
+                <div className="report-detail-top">
+                  <strong>
+                    {value(
+                      finding.heading || finding.clause_id,
+                      `Finding ${index + 1}`
+                    )}
+                  </strong>
+                  <span className={
+                    assessment.risk_status === 'ASSESSED'
+                      ? 'report-risk-assessed'
+                      : 'report-risk-unassessed'
+                  }>
+                    {value(assessment.risk_level, 'Not assessed')}
+                  </span>
+                </div>
+
+                <div className="report-field-grid">
+                  <div>
+                    <span>Category</span>
+                    <strong>{value(finding.category)}</strong>
+                  </div>
+                  <div>
+                    <span>Risk Score</span>
+                    <strong>
+                      {assessment.risk_score ?? 'Not assessed'}
+                      {assessment.risk_score !== undefined ? ' / 100' : ''}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Assessment Status</span>
+                    <strong>{value(assessment.risk_status)}</strong>
+                  </div>
+                  <div>
+                    <span>Human Review</span>
+                    <strong>
+                      {assessment.requires_human_review ? 'Required' : 'Not flagged'}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="report-evidence">
+                  <strong>Contract Evidence</strong>
+                  <p>{value(evidence)}</p>
+                </div>
+
+                <div className="report-evidence">
+                  <strong>Assessment Explanation</strong>
+                  <p>{value(assessment.reason)}</p>
+                </div>
+
+                <div className="report-evidence">
+                  <strong>Approved Playbook Evidence</strong>
+                  {playbookEvidence.length ? (
+                    playbookEvidence.map((item, i) => (
+                      <p key={i}>{value(item)}</p>
+                    ))
+                  ) : (
+                    <p>No approved playbook evidence available.</p>
+                  )}
+                </div>
+
+                {finding.rule_comparisons?.length > 0 && (
+                  <div className="report-evidence">
+                    <strong>Rule Comparisons</strong>
+                    {finding.rule_comparisons.map((comparison, i) => (
+                      <div className="report-comparison" key={i}>
+                        <strong>{value(comparison.rule_id)}</strong>
+                        <span>
+                          {value(comparison.comparison_status)}
+                        </span>
+                        <p>{value(comparison.explanation)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            )
+          }
+        )}
+      </div>
+
+      {/* 04 RECOMMENDATIONS */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>04</span>
+          <div>
+            <h3>Reviewer Recommendations</h3>
+            <p>Recommended actions based on available evidence</p>
+          </div>
+        </div>
+
+        {displayList(
+          recommendations,
+          'No recommendation records available.',
+          (group, index) => {
+            const actions = Array.isArray(group.recommendations)
+              ? group.recommendations
+              : []
+
+            return (
+              <article className="report-detail-card" key={group.clause_id || index}>
+                <div className="report-detail-top">
+                  <strong>{value(group.category, `Recommendation ${index + 1}`)}</strong>
+                  <span>{value(group.recommendation_status)}</span>
+                </div>
+
+                {actions.length ? actions.map((item, i) => (
+                  <div className="report-recommendation" key={i}>
+                    <div className="report-recommendation-heading">
+                      <strong>{value(item.rule_id, 'Policy rule')}</strong>
+                      <span>{value(item.comparison_status)}</span>
+                    </div>
+                    <p>{value(item.reviewer_action)}</p>
+                    <small>
+                      Human review: {item.requires_human_review ? 'Required' : 'Not flagged'}
+                    </small>
+                  </div>
+                )) : (
+                  <div className="report-evidence">
+                    <strong>Recommendation unavailable</strong>
+                    <p>{value(group.reason)}</p>
+                  </div>
+                )}
+
+                {group.requires_human_review && (
+                  <p className="report-review-note">
+                    <AlertTriangle size={14} />
+                    Human review is required for this recommendation.
+                  </p>
+                )}
+              </article>
+            )
+          }
+        )}
+      </div>
+
+      {/* 05 OBLIGATIONS */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>05</span>
+          <div>
+            <h3>Obligation Management</h3>
+            <p>Extracted contractual duties, deadlines and renewal information</p>
+          </div>
+        </div>
+
+        {displayList(
+          obligations,
+          'No obligation records available.',
+          (item, index) => {
+            const lifecycle = item.lifecycle_intelligence || {}
+            const renewal = item.renewal_intelligence || {}
+            const deadlines = Array.isArray(item.deadline_intelligence)
+              ? item.deadline_intelligence
+              : []
+
+            return (
+              <article className="report-detail-card" key={item.obligation_id || index}>
+                <div className="report-detail-top">
+                  <strong>
+                    {value(item.obligation_id, `Obligation ${index + 1}`)}
+                  </strong>
+                  <span>{value(lifecycle.status, 'Pending')}</span>
+                </div>
+
+                <div className="report-evidence">
+                  <strong>Obligation Description</strong>
+                  <p>{value(item.description)}</p>
+                </div>
+
+                <div className="report-field-grid">
+                  <div>
+                    <span>Classification</span>
+                    <strong>{value(item.obligation_classification)}</strong>
+                  </div>
+                  <div>
+                    <span>Responsible Party</span>
+                    <strong>{value(item.responsible_party)}</strong>
+                  </div>
+                  <div>
+                    <span>Beneficiary</span>
+                    <strong>{value(item.beneficiary)}</strong>
+                  </div>
+                  <div>
+                    <span>Due Date</span>
+                    <strong>{value(item.due_date, 'Not specified')}</strong>
+                  </div>
+                  <div>
+                    <span>Lifecycle Status</span>
+                    <strong>{value(lifecycle.status)}</strong>
+                  </div>
+                  <div>
+                    <span>Renewal Type</span>
+                    <strong>{value(renewal.renewal_type, 'Unknown')}</strong>
+                  </div>
+                  <div>
+                    <span>Initial Agreement Term</span>
+                    <strong>{value(renewal.initial_term)}</strong>
+                  </div>
+                  <div>
+                    <span>Renewal Condition</span>
+                    <strong>{value(renewal.renewal_condition)}</strong>
+                  </div>
+                  <div>
+                    <span>Notice Deadline Status</span>
+                    <strong>{value(renewal.notice_deadline_status)}</strong>
+                  </div>
+                  <div>
+                    <span>Deadline Records</span>
+                    <strong>{deadlines.length}</strong>
+                  </div>
+                </div>
+
+                <div className="report-card-footer">
+                  <span>Source Clause: {value(item.source_clause)}</span>
+                  <span>Page: {value(item.page_number)}</span>
+                </div>
+
+                {(renewal.renewal_type === 'UNKNOWN' ||
+                  renewal.notice_deadline_status === 'NEEDS_REVIEW' ||
+                  !item.due_date) && (
+                  <p className="report-review-note">
+                    <AlertTriangle size={14} />
+                    Some obligation details are missing or require verification.
+                    Do not treat unknown dates or renewal conditions as confirmed.
+                  </p>
+                )}
+              </article>
+            )
+          }
+        )}
+      </div>
+
+      {/* 06 AUDIT TRAIL */}
+      <div className="report-section">
+        <div className="report-section-heading">
+          <span>06</span>
+          <div>
+            <h3>Human Review & Audit Trail</h3>
+            <p>Recorded reviewer decision and validation details</p>
+          </div>
+        </div>
+
+        <div className="report-audit-grid">
+          <div>
+            <span>Decision</span>
+            <strong>{value(report.human_decision)}</strong>
+          </div>
+          <div>
+            <span>Reviewer Identity</span>
+            <strong>{value(report.reviewer_id)}</strong>
+          </div>
+          <div>
+            <span>Validation Status</span>
+            <strong>{value(report.validation_status)}</strong>
+          </div>
+          <div>
+            <span>Review Timestamp</span>
+            <strong>{date(report.review_timestamp)}</strong>
+          </div>
+          <div>
+            <span>Report Generated</span>
+            <strong>{date(report.generated_at)}</strong>
+          </div>
+        </div>
+
+        <div className="report-evidence">
+          <strong>Reviewer Comments</strong>
+          <p>{value(report.reviewer_comments, 'No reviewer comments provided.')}</p>
+        </div>
+      </div>
+
+      {/* REPORT DISCLAIMER AND FOOTER */}
+      <div className="report-disclaimer-box">
+        <strong>Important Review Notice</strong>
+        <p>
+          This report presents extracted contract information, automated
+          intelligence outputs and the recorded human review decision.
+          Automated assessments may be incomplete. Unassessed findings,
+          missing information and items requiring human review must be
+          independently evaluated before relying on them for legal or
+          business decisions.
+        </p>
+      </div>
+
+      <footer className="report-footer">
+        <ShieldCheck size={24} />
+        <div>
+          <strong>LEXORA SENTINEL AI</strong>
+          <p>Evidence-first contract intelligence · Human-reviewed decision</p>
+        </div>
+      </footer>
+    </section>
+  )
+}
+
+
 function App() {
   const [active, setActive] = useState('Overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -1067,11 +1577,8 @@ async function startAnalysis(event) {
             )}
 
             {review.final_report &&
-          Object.keys(review.final_report).length > 0 && (
-            <ResultList
-              title="Final Review Report"
-              items={[review.final_report]}
-            />
+            Object.keys(review.final_report).length > 0 && (
+              <FinalReport report={review.final_report} />
           )}
           </>
         )}
