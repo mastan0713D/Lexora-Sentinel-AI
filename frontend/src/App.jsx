@@ -16,6 +16,7 @@ const navigation = [
   { label: 'Obligation Management', icon: ClipboardList, group: 'INTELLIGENCE' },
   { label: 'Deadline Intelligence', icon: Clock, group: 'INTELLIGENCE' },
   { label: 'Human Review', icon: Scale, group: 'GOVERNANCE' },
+  { label: 'Clause Amendments', icon: FileText, group: 'GOVERNANCE' },
   { label: 'Reports', icon: FileText, group: 'GOVERNANCE' },
   { label: 'Settings', icon: Settings, group: 'SYSTEM' },
 ]
@@ -937,6 +938,15 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [amendmentMethod, setAmendmentMethod] = useState('manual')
+  const [amendmentDraft, setAmendmentDraft] = useState('')
+  const [amendmentPurpose, setAmendmentPurpose] = useState('Add protection for customer data and confidential business information')
+  const [amendmentDuration, setAmendmentDuration] = useState('3 years after termination')
+  const [amendmentOriginalClause, setAmendmentOriginalClause] = useState('')
+  const [amendmentContractText, setAmendmentContractText] = useState('')
+  const [amendmentRecord, setAmendmentRecord] = useState(null)
+  const [amendmentList, setAmendmentList] = useState([])
+  const [amendmentBusy, setAmendmentBusy] = useState(false)
 
   const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -1069,6 +1079,200 @@ async function startAnalysis(event) {
       setError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+
+  const amendmentMatter = review?.matter_id || matterId
+  const amendmentContract = review?.contract_id || contractId
+  const amendmentSourceText = review?.contract_text || amendmentContractText
+
+  function findExistingConfidentialityClause() {
+    if (amendmentOriginalClause.trim()) return amendmentOriginalClause
+    return (review?.clauses || [])
+      .filter(item => `${item.category || ''} ${item.heading || ''} ${item.text || ''}`.toLowerCase().includes('confidential'))
+      .map(item => item.text || item.heading || '')
+      .filter(Boolean)
+      .join('\n\n')
+  }
+
+  async function refreshAmendments() {
+    if (!amendmentMatter || !amendmentContract) {
+      setError('Load a contract review or enter the matter and contract IDs first.')
+      return
+    }
+    setAmendmentBusy(true)
+    try {
+      const query = new URLSearchParams({
+        matter_id: amendmentMatter,
+        contract_id: amendmentContract,
+      })
+      const data = await apiRequest(`/amendments?${query.toString()}`)
+      setAmendmentList(data.items || [])
+      setMessage('Amendment drafts loaded.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
+    }
+  }
+
+  async function createAmendment() {
+    setError('')
+    setMessage('')
+    if (!apiToken.trim()) {
+      setError('Enter the reviewer API token in the Overview workspace first.')
+      return
+    }
+    if (!amendmentMatter || !amendmentContract) {
+      setError('Matter ID and Contract ID are required. Load a contract review first.')
+      return
+    }
+    if (amendmentMethod === 'manual' && amendmentDraft.trim().length < 20) {
+      setError('Enter at least 20 characters for the manual clause.')
+      return
+    }
+    if (amendmentMethod === 'ai' && amendmentPurpose.trim().length < 5) {
+      setError('Describe what the additional clause should protect.')
+      return
+    }
+
+    setAmendmentBusy(true)
+    try {
+      const common = {
+        matter_id: amendmentMatter,
+        contract_id: amendmentContract,
+        original_clause: findExistingConfidentialityClause(),
+        contract_text: amendmentSourceText,
+        purpose: amendmentPurpose,
+        duration: amendmentDuration,
+      }
+      const payload = amendmentMethod === 'manual'
+        ? { ...common, proposed_clause: amendmentDraft }
+        : {
+            ...common,
+            requirements: [
+              'Protect confidential customer and business information',
+              'Prevent unauthorized disclosure',
+              amendmentDuration ? `State the requested duration: ${amendmentDuration}` : '',
+            ].filter(Boolean),
+          }
+
+      const result = await apiRequest(
+        amendmentMethod === 'manual' ? '/amendments/manual' : '/amendments/ai',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      )
+      setAmendmentRecord(result)
+      setAmendmentDraft(result.proposed_clause || '')
+      setMessage(`Amendment #${result.id} saved as a draft. It is not yet approved.`)
+      await refreshAmendments()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
+    }
+  }
+
+  async function saveAmendmentEdit() {
+    if (!amendmentRecord) return
+    setAmendmentBusy(true)
+    setError('')
+    try {
+      const result = await apiRequest(`/amendments/${amendmentRecord.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          proposed_clause: amendmentDraft,
+          purpose: amendmentPurpose,
+          duration: amendmentDuration,
+        }),
+      })
+      setAmendmentRecord(result)
+      setMessage('Draft updated. Submit it for reviewer approval when ready.')
+      await refreshAmendments()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
+    }
+  }
+
+  async function submitAmendmentForReview() {
+    if (!amendmentRecord) return
+    setAmendmentBusy(true)
+    setError('')
+    try {
+      const result = await apiRequest(`/amendments/${amendmentRecord.id}/submit-review`, {
+        method: 'POST',
+      })
+      setAmendmentRecord(result)
+      setMessage('Amendment submitted for human review.')
+      await refreshAmendments()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
+    }
+  }
+
+  async function decideAmendment(decision) {
+    if (!amendmentRecord) return
+    const comments = window.prompt(
+      decision === 'APPROVED' ? 'Optional reviewer comments:' : 'Please explain the rejection or requested changes:'
+    )
+    if (comments === null) return
+    if (decision !== 'APPROVED' && !comments.trim()) {
+      setError('Comments are required for rejection or requested changes.')
+      return
+    }
+    setAmendmentBusy(true)
+    setError('')
+    try {
+      const result = await apiRequest(`/amendments/${amendmentRecord.id}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, comments }),
+      })
+      setAmendmentRecord(result)
+      setMessage(`Amendment decision recorded: ${result.review_status}`)
+      await refreshAmendments()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
+    }
+  }
+
+  async function downloadAmendmentPdf() {
+    if (!amendmentRecord) return
+    setAmendmentBusy(true)
+    setError('')
+    try {
+      const response = await fetch(
+        `${API}/amendments/${amendmentRecord.id}/pdf`,
+        { headers: { Authorization: `Bearer ${apiToken}` } }
+      )
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.detail || `PDF download failed (${response.status})`)
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${amendmentRecord.contract_id}-amended-copy.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAmendmentBusy(false)
     }
   }
 
@@ -1517,7 +1721,153 @@ async function startAnalysis(event) {
 
 
           
-{!['Overview', 'Reports', 'Settings'].includes(active) && (
+
+{active === 'Clause Amendments' && (
+  <div className="page-content amendment-workspace">
+    <section className="amendment-hero">
+      <div>
+        <span className="section-kicker">CONTRACT CHANGE MANAGEMENT</span>
+        <h2>Additional Confidentiality Clause</h2>
+        <p>Create a manual clause or draft one with Gemini using approved playbook evidence. Every amendment stays a draft until a reviewer approves it.</p>
+      </div>
+      <ShieldCheck size={34} />
+    </section>
+
+    {(error || message) && (
+      <div className={error ? 'alert error-alert' : 'alert success-alert'}>
+        {error || message}
+      </div>
+    )}
+
+    <section className="panel amendment-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="section-kicker">SOURCE CONTRACT</span>
+          <h3>Contract reference</h3>
+        </div>
+        <FileText size={22} />
+      </div>
+      <div className="amendment-form-grid">
+        <label>
+          Matter ID
+          <input value={amendmentMatter || ''} onChange={e => setMatterId(e.target.value)} placeholder="e.g. MAT-001" />
+        </label>
+        <label>
+          Contract ID
+          <input value={amendmentContract || ''} onChange={e => setContractId(e.target.value)} placeholder="e.g. C-001" />
+        </label>
+      </div>
+      <p className="muted-note">
+        {review?.contract_text
+          ? 'Contract text was loaded from the authenticated review thread.'
+          : 'No contract text is loaded. Paste the extracted source text below for PDF export.'}
+      </p>
+      {!review?.contract_text && (
+        <textarea className="amendment-textarea" rows={4} value={amendmentContractText} onChange={e => setAmendmentContractText(e.target.value)} placeholder="Paste the original contract text (not the playbook)..."/>
+      )}
+      <label className="amendment-label">Existing confidentiality clause (optional, used for comparison)</label>
+      <textarea className="amendment-textarea" rows={4} value={amendmentOriginalClause} onChange={e => setAmendmentOriginalClause(e.target.value)} placeholder="Paste the existing confidentiality clause or leave blank to use extracted confidentiality clauses from the loaded review."/>
+    </section>
+
+    <section className="panel amendment-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="section-kicker">CLAUSE CREATION</span>
+          <h3>Choose how to add the clause</h3>
+        </div>
+        <Sparkles size={22} />
+      </div>
+      <div className="amendment-methods">
+        <button className={amendmentMethod === 'manual' ? 'amendment-method active' : 'amendment-method'} onClick={() => setAmendmentMethod('manual')}>
+          <FileText size={20} /><strong>Manual clause</strong><span>Write the wording yourself</span>
+        </button>
+        <button className={amendmentMethod === 'ai' ? 'amendment-method active' : 'amendment-method'} onClick={() => setAmendmentMethod('ai')}>
+          <Sparkles size={20} /><strong>AI-assisted draft</strong><span>Gemini plus approved playbook evidence</span>
+        </button>
+      </div>
+
+      {amendmentMethod === 'manual' ? (
+        <>
+          <label className="amendment-label">Proposed confidentiality clause</label>
+          <textarea className="amendment-textarea" rows={7} value={amendmentDraft} onChange={e => setAmendmentDraft(e.target.value)} placeholder="Write the additional confidentiality clause here..."/>
+        </>
+      ) : (
+        <>
+          <label className="amendment-label">What should the clause protect?</label>
+          <textarea className="amendment-textarea" rows={3} value={amendmentPurpose} onChange={e => setAmendmentPurpose(e.target.value)} placeholder="Describe the protection you need..."/>
+          <label className="amendment-label">Requested confidentiality duration</label>
+          <input value={amendmentDuration} onChange={e => setAmendmentDuration(e.target.value)} placeholder="e.g. 3 years after termination"/>
+          <p className="muted-note">AI drafting requires approved playbook evidence in the configured Chroma collection. If no evidence is found, the API returns INSUFFICIENT EVIDENCE rather than creating an unsupported AI draft.</p>
+        </>
+      )}
+      <button className="primary-button amendment-action" onClick={createAmendment} disabled={amendmentBusy}>
+        {amendmentBusy ? 'Working...' : amendmentMethod === 'manual' ? 'Save manual draft' : 'Generate AI draft'}
+      </button>
+    </section>
+
+    {amendmentRecord && (
+      <section className="panel amendment-panel">
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">AMENDMENT #{amendmentRecord.id}</span>
+            <h3>Review proposed wording</h3>
+          </div>
+          <span className="amendment-status">{amendmentRecord.review_status}</span>
+        </div>
+        <label className="amendment-label">Proposed clause (editable before submission)</label>
+        <textarea className="amendment-textarea" rows={8} value={amendmentDraft} onChange={e => setAmendmentDraft(e.target.value)} />
+        {amendmentRecord.evidence_status && <p className="muted-note">Evidence status: {amendmentRecord.evidence_status}</p>}
+        {(amendmentRecord.validation_notes || []).map((note, index) => (
+          <p className="amendment-warning" key={index}><AlertTriangle size={15}/>{note}</p>
+        ))}
+        {(amendmentRecord.evidence_references || []).length > 0 && (
+          <div className="amendment-evidence">
+            <strong>Approved playbook references</strong>
+            {amendmentRecord.evidence_references.map((ref, index) => (
+              <p key={index}>{ref.document_name || ref.document_id} · Page {ref.page_number ?? 'N/A'} · {ref.chunk_id || ''}</p>
+            ))}
+          </div>
+        )}
+        {amendmentRecord.reviewer_comments && <p className="muted-note">Reviewer comments: {amendmentRecord.reviewer_comments}</p>}
+        {['DRAFT', 'CHANGES_REQUESTED'].includes(amendmentRecord.review_status) && (
+          <div className="amendment-buttons">
+            <button className="secondary-button" onClick={saveAmendmentEdit} disabled={amendmentBusy}>Save changes</button>
+            <button className="primary-button" onClick={submitAmendmentForReview} disabled={amendmentBusy}>Submit for review</button>
+          </div>
+        )}
+        {amendmentRecord.review_status === 'PENDING_REVIEW' && (
+          <div className="amendment-buttons">
+            <button className="approve-button" onClick={() => decideAmendment('APPROVED')} disabled={amendmentBusy}>Approve amendment</button>
+            <button className="reject-button" onClick={() => decideAmendment('REJECTED')} disabled={amendmentBusy}>Reject</button>
+            <button className="changes-button" onClick={() => decideAmendment('CHANGES_REQUESTED')} disabled={amendmentBusy}>Request changes</button>
+          </div>
+        )}
+        {amendmentRecord.review_status === 'APPROVED' && (
+          <button className="primary-button amendment-action" onClick={downloadAmendmentPdf} disabled={amendmentBusy}>Download approved amended copy (PDF)</button>
+        )}
+      </section>
+    )}
+
+    <section className="panel amendment-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="section-kicker">SAVED RECORDS</span>
+          <h3>Amendments for this contract</h3>
+        </div>
+        <button className="secondary-button" onClick={refreshAmendments} disabled={amendmentBusy}>Refresh</button>
+      </div>
+      {amendmentList.length ? amendmentList.map(item => (
+        <button className="amendment-list-row" key={item.id} onClick={() => {setAmendmentRecord(item); setAmendmentDraft(item.proposed_clause || '')}}>
+          <span><strong>#{item.id} · {item.creation_method}</strong><small>{item.clause_type} · {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</small></span>
+          <span className="amendment-status">{item.review_status}</span>
+        </button>
+      )) : <p className="muted-note">No saved amendments loaded. Select Refresh to retrieve records for the current matter and contract.</p>}
+    </section>
+    <p className="amendment-disclaimer">Drafting assistance only. This feature does not determine legal validity. The generated PDF is a text-based amended copy of extracted contract text plus the approved clause; it does not preserve the original PDF layout or signatures.</p>
+  </div>
+)}
+
+{!['Overview', 'Reports', 'Settings', 'Clause Amendments'].includes(active) && (
   <section className="panel section-panel">
 
     <div className="section-panel-icon">

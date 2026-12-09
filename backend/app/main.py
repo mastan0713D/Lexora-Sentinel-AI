@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from app.config import settings
 from app.agents.workflow_phase6 import build_contract_review_graph
 from app.review_api import create_review_router
+from app.amendment_api import router as amendment_router
 from app.review_checkpointer import open_checkpointer
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -42,6 +43,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+
+app.include_router(amendment_router)
 
 app.add_middleware(
     CORSMiddleware,

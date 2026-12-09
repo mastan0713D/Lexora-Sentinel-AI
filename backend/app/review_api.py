@@ -100,6 +100,7 @@ def create_review_router(graph):
             "validation_status": values.get("validation_status"),
             "matter_id": values.get("matter_id"),
             "contract_id": values.get("contract_id"),
+            "contract_text": values.get("contract_text", ""),
 
             # Human review information
             "human_decision": values.get("human_decision"),
