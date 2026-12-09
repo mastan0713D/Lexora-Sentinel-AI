@@ -48,6 +48,12 @@ class DecisionRequest(BaseModel):
     comments: str = Field(default="", max_length=5000)
 
 
+class CompareRequest(BaseModel):
+    original_clause: str = Field(default="", max_length=20000)
+    proposed_clause: str = Field(min_length=1, max_length=12000)
+    duration: str = Field(default="", max_length=200)
+
+
 def _get_amendment(db: Session, amendment_id: int) -> ClauseAmendment:
     record = db.query(ClauseAmendment).filter(
         ClauseAmendment.id == amendment_id
@@ -72,6 +78,7 @@ def _to_dict(record: ClauseAmendment) -> dict[str, Any]:
         "evidence_status": record.evidence_status,
         "validation_notes": record.validation_notes or [],
         "review_status": record.review_status,
+        "version_number": record.version_number,
         "reviewer_id": record.reviewer_id,
         "reviewer_comments": record.reviewer_comments,
         "created_at": record.created_at.isoformat() if record.created_at else None,
@@ -103,6 +110,21 @@ def _compare_clause(original: str, proposed: str, duration: str) -> list[str]:
         notes.append("No existing confidentiality clause was provided for comparison.")
 
     return notes
+
+
+@router.post("/compare")
+def compare_clause_endpoint(
+    request: CompareRequest,
+    reviewer_id: str = Depends(require_reviewer),
+):
+    return {
+        "validation_notes": _compare_clause(
+            request.original_clause,
+            request.proposed_clause,
+            request.duration,
+        ),
+        "requires_human_review": True,
+    }
 
 
 @router.post("/manual")
@@ -339,6 +361,15 @@ def amendment_decision(
     if record.review_status != "PENDING_REVIEW":
         raise HTTPException(status_code=409, detail="Submit this amendment for review before recording a decision.")
 
+    if decision == "APPROVED":
+        prior_approved = db.query(ClauseAmendment).filter(
+            ClauseAmendment.matter_id == record.matter_id,
+            ClauseAmendment.contract_id == record.contract_id,
+            ClauseAmendment.review_status == "APPROVED",
+        ).count()
+        # Version 1 is the untouched original contract.
+        record.version_number = prior_approved + 2
+
     record.review_status = decision
     record.reviewer_id = reviewer_id
     record.reviewer_comments = comments
@@ -390,11 +421,23 @@ def download_amended_pdf(
                 y += 15
             y += 7
 
-    add_text_pages("CONTRACT COPY - ORIGINAL EXTRACTED TEXT", record.contract_text)
     add_text_pages(
-        "APPROVED ADDITIONAL CONFIDENTIALITY CLAUSE",
-        record.proposed_clause,
+        "CONTRACT COPY - ORIGINAL EXTRACTED TEXT (BASE VERSION 1)",
+        record.contract_text,
     )
+
+    approved_amendments = db.query(ClauseAmendment).filter(
+        ClauseAmendment.matter_id == record.matter_id,
+        ClauseAmendment.contract_id == record.contract_id,
+        ClauseAmendment.review_status == "APPROVED",
+    ).order_by(ClauseAmendment.id.asc()).all()
+
+    for approved_item in approved_amendments:
+        add_text_pages(
+            f"APPROVED ADDITIONAL CLAUSE - AMENDMENT {approved_item.id}",
+            approved_item.proposed_clause,
+        )
+
     last = doc[-1]
     last.insert_text(
         (54, 810),
@@ -405,7 +448,7 @@ def download_amended_pdf(
     payload = doc.tobytes()
     doc.close()
 
-    filename = f"{record.contract_id}-amended-v2.pdf".replace("/", "_")
+    filename = f"{record.contract_id}-amended-v{record.version_number}.pdf".replace("/", "_")
     return StreamingResponse(
         BytesIO(payload),
         media_type="application/pdf",
