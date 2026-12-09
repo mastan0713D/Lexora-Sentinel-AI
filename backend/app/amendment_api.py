@@ -160,6 +160,11 @@ def create_ai_amendment(
         }
 
     evidence = retrieval.get("results", [])
+    if not evidence:
+        raise HTTPException(
+            status_code=409,
+            detail="INSUFFICIENT EVIDENCE: no approved playbook chunks were found. Upload and approve the confidentiality playbook before AI drafting.",
+        )
     evidence_text = "\n\n".join(
         f"[{item.get('document_name')} | page {item.get('page_number')}]\n"
         f"{item.get('text', '')}"
@@ -302,6 +307,21 @@ def edit_amendment(
     return _to_dict(record)
 
 
+@router.post("/{amendment_id}/submit-review")
+def submit_amendment_for_review(
+    amendment_id: int,
+    reviewer_id: str = Depends(require_reviewer),
+    db: Session = Depends(get_database),
+):
+    record = _get_amendment(db, amendment_id)
+    if record.review_status not in {"DRAFT", "CHANGES_REQUESTED"}:
+        raise HTTPException(status_code=409, detail="Only draft amendments can be submitted.")
+    record.review_status = "PENDING_REVIEW"
+    db.commit()
+    db.refresh(record)
+    return _to_dict(record)
+
+
 @router.post("/{amendment_id}/decision")
 def amendment_decision(
     amendment_id: int,
@@ -316,8 +336,8 @@ def amendment_decision(
     comments = request.comments.strip()
     if decision != "APPROVED" and not comments:
         raise HTTPException(status_code=422, detail="Comments are required for this decision.")
-    if record.review_status not in {"DRAFT", "CHANGES_REQUESTED"}:
-        raise HTTPException(status_code=409, detail="This amendment has already been decided.")
+    if record.review_status != "PENDING_REVIEW":
+        raise HTTPException(status_code=409, detail="Submit this amendment for review before recording a decision.")
 
     record.review_status = decision
     record.reviewer_id = reviewer_id
