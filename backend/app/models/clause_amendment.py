@@ -22,6 +22,7 @@ class ClauseAmendment(Base):
     evidence_status = Column(String(40), nullable=False, default="NOT_CHECKED")
     validation_notes = Column(JSON, nullable=False, default=list)
     review_status = Column(String(30), nullable=False, default="DRAFT", index=True)
+    version_number = Column(Integer, nullable=False, default=0)
     reviewer_id = Column(String(120), nullable=True)
     reviewer_comments = Column(Text, nullable=False, default="")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
