@@ -14,6 +14,7 @@ class ClauseAmendment(Base):
     clause_type = Column(String(50), nullable=False, default="CONFIDENTIALITY")
     creation_method = Column(String(20), nullable=False)
     original_clause = Column(Text, nullable=False, default="")
+    contract_text = Column(Text, nullable=False, default="")
     proposed_clause = Column(Text, nullable=False)
     purpose = Column(Text, nullable=False, default="")
     duration = Column(String(200), nullable=False, default="")
